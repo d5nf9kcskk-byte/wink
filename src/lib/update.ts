@@ -49,12 +49,22 @@ export async function checkForUpdate(): Promise<'ready' | 'latest' | 'unsupporte
   return ready ? 'ready' : 'latest'
 }
 
-/** On open: look for a newer Wink and, if the setting is on, switch to it straight away. */
+/** On open, and each time the tab comes back into view: look for a newer Wink and, if the setting is on, switch to it. */
 export function initUpdates() {
   if (!sw || !getAutoUpdate()) return
-  // ponytail: only reload in the first 15s so a slow check can't yank a reader mid-session; later finds wait for the next open.
+  // Desktop tabs stay open for days and hash routing never navigates, so the browser never re-checks on its own.
+  let shownAt = 0
+  const check = () => {
+    shownAt = performance.now()
+    if (ready) return location.reload() // found while the tab was hidden: switch now, before the reader starts anything
+    sw.ready.then((reg) => reg.update()).catch(() => {})
+  }
+  // ponytail: only reload within 15s of opening or returning so a slow check can't yank a reader mid-session; later finds wait for the next return.
   sw.addEventListener('controllerchange', () => {
-    if (hadController && performance.now() < 15_000) location.reload()
+    if (hadController && (document.hidden || performance.now() - shownAt < 15_000)) location.reload()
   })
-  sw.ready.then((reg) => reg.update()).catch(() => {})
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) check()
+  })
+  check()
 }

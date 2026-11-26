@@ -510,7 +510,7 @@ function Updates() {
   return (
     <Section title="Updates">
       <p id={noteId} className="you__note">
-        Check for a new version each time Wink opens. When one is found, Wink restarts into it right away.
+        Check for a new version each time you open or come back to Wink. When one is found, Wink restarts into it right away.
       </p>
       <div className="you__segments" role="radiogroup" aria-label="Check for updates on open" aria-describedby={noteId}>
         {([true, false] as const).map((on) => (
