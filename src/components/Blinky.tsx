@@ -212,6 +212,27 @@ export function BlinkyHug({ nods, phase }: { nods: number; phase: 'idle' | 'pres
 }
 
 /**
+ * Blinky on the finished book's title card: he rides in on its top edge, rears up and presses the
+ * FINISHED stamp down (the card's own CSS times the stamp to his press), then winks. A new `nods` count
+ * nods once at a star tap; `cheer` runs a happy ripple and a wink when the rating is saved.
+ */
+export function BlinkyStamp({ nods, cheer }: { nods: number; cheer: boolean }) {
+  const nod = nods > 0 && !cheer ? ` blinky--nod-${nods % 2}` : ''
+  return (
+    <svg
+      className={`blinky-still blinky--stamp${cheer ? ' blinky--saved' : ''}${nod}`}
+      viewBox="-35 -48 115 75"
+      width={115 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={false} />
+    </svg>
+  )
+}
+
+/**
  * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
  * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there,
  * or with mode 'ride', glide there (riding something that moves, timed by rideMs). A move that cuts into an

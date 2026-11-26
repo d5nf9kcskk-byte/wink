@@ -332,3 +332,55 @@
   0%, 100% { transform: rotate(-8deg); }
   50% { transform: rotate(6deg) translateY(-2px); }
 }
+
+/* Finished book: rear up, press the stamp down, wink. Starts as the title card settles (it lands at 1.25s). */
+:root[data-motion='full'] .blinky--stamp [data-w='0'] { animation: blinky-rear-head 0.95s var(--ease-in-out) 1.3s; }
+:root[data-motion='full'] .blinky--stamp [data-w='0.25'] { animation: blinky-rear-1 0.95s var(--ease-in-out) 1.3s; }
+:root[data-motion='full'] .blinky--stamp [data-w='0.5'] { animation: blinky-rear-2 0.95s var(--ease-in-out) 1.3s; }
+:root[data-motion='full'] .blinky--stamp .blinky__head { animation: blinky-press 0.95s var(--ease-in-out) 1.3s; }
+:root[data-motion='full'] .blinky--stamp .blinky__eye--wink { animation: blinky-slow-wink 0.8s linear 2.3s; }
+
+/* The head lifts and pulls back toward the tail, the first segments following; then down hard. */
+@keyframes blinky-rear-head {
+  0%, 100% { transform: none; }
+  40% { transform: translate(9px, -15px) rotate(14deg); }
+  57%, 72% { transform: translate(-1px, 2px); }
+}
+
+@keyframes blinky-rear-1 {
+  0%, 100% { transform: none; }
+  40% { transform: translate(5px, -8px); }
+  57%, 72% { transform: translate(0, 1px); }
+}
+
+@keyframes blinky-rear-2 {
+  0%, 100% { transform: none; }
+  40% { transform: translate(2px, -3px); }
+}
+
+/* The press: the head squashes about 14% from its bottom. */
+@keyframes blinky-press {
+  0%, 50%, 100% { transform: none; }
+  57%, 72% { transform: scaleY(0.86); }
+}
+
+/* Rating: a plain nod per star tap (two names so each tap restarts it). */
+:root[data-motion='full'] .blinky--stamp.blinky--nod-0 .blinky__head { animation: blinky-nod-plain-a 0.45s var(--ease-in-out); }
+:root[data-motion='full'] .blinky--stamp.blinky--nod-1 .blinky__head { animation: blinky-nod-plain-b 0.45s var(--ease-in-out); }
+
+@keyframes blinky-nod-plain-a {
+  45% { transform: translateY(4px); }
+}
+
+@keyframes blinky-nod-plain-b {
+  45% { transform: translateY(4px); }
+}
+
+:root[data-motion='full'] .blinky--stamp.blinky--saved .blinky__head {
+  animation: blinky-sway-plain 1.5s ease-in-out infinite;
+}
+
+@keyframes blinky-sway-plain {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg) translateY(-2px); }
+}

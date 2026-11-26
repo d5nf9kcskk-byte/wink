@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Band } from '../components/Band'
+import { BlinkyStamp } from '../components/Blinky'
 import { StarRating } from '../components/StarRating'
 import { WinkMark } from '../components/WinkMark'
 import { useWink } from '../data/store'
@@ -21,6 +22,8 @@ function Finished({ book, onClose }: { book: ShelfItem; onClose: () => void }) {
   const busy = useRef(false)
   const [rating, setRating] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
+  const [nods, setNods] = useState(0)
+  const [cheer, setCheer] = useState(false)
   const stampId = useId()
   const titleId = useId()
 
@@ -39,11 +42,17 @@ function Finished({ book, onClose }: { book: ShelfItem; onClose: () => void }) {
   async function done(value: number | null) {
     if (busy.current) return
     busy.current = true
+    // A saved rating gets Blinky's happy ripple and wink first; a skip goes straight on.
+    if (value !== null && pref === 'full') {
+      setCheer(true)
+      await new Promise((r) => setTimeout(r, 1300))
+    }
     try {
       await finishBook(book.id, value)
       onClose()
     } catch {
       busy.current = false
+      setCheer(false)
       setFailed(true)
     }
   }
@@ -81,16 +90,29 @@ function Finished({ book, onClose }: { book: ShelfItem; onClose: () => void }) {
           animate={{ y: 0, opacity: 1 }}
           transition={at(0.7, 0.55)}
         >
+          <BlinkyStamp nods={nods} cheer={cheer} />
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="finish__title">
             {book.title}
           </h2>
-          <p id={stampId} className="finish__stamp caps">
-            Finished
-          </p>
+          <div className="finish__stamp-spot">
+            <p id={stampId} className="finish__stamp caps">
+              Finished
+            </p>
+            <svg className="finish__sparks" viewBox="-60 -20 120 40" aria-hidden="true" focusable="false">
+              <path d="M-46 -6 l-10 -6 M-46 6 l-10 6 M46 -6 l10 -6 M46 6 l10 6" />
+            </svg>
+          </div>
         </motion.div>
 
         <motion.div className="finish__rate" {...fadeIn} transition={at(0.4, 1)}>
-          <StarRating label="How would you rate it?" value={rating} onChange={setRating} />
+          <StarRating
+            label="How would you rate it?"
+            value={rating}
+            onChange={(v) => {
+              setRating(v)
+              setNods((n) => n + 1)
+            }}
+          />
           {failed && (
             <p className="finish__error" role="alert">
               We couldn’t mark this book as finished. Please try again.

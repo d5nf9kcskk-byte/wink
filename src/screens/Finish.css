@@ -35,6 +35,7 @@
 }
 
 .finish__band {
+  position: relative;
   grid-row: 2;
   padding: var(--s-7) var(--s-5);
   background: var(--paper);
@@ -55,7 +56,62 @@
 }
 
 .finish__stamp {
-  margin: var(--s-4) 0 0;
+  margin: 0;
+}
+
+/* Blinky stands on the card's top edge, over its middle. */
+.finish__band > .blinky-still {
+  position: absolute;
+  left: calc(50% - 30px);
+  bottom: 100%;
+  pointer-events: none;
+}
+
+.finish__stamp-spot {
+  position: relative;
+  margin-top: var(--s-4);
+}
+
+.finish__sparks {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 180px;
+  height: 60px;
+  translate: -50% -50%;
+  fill: none;
+  stroke: #e9b44c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* At Full the stamp only lands when Blinky presses: it thunks down from 1.5x, the card dips 2px, gold sparks fly. */
+:root[data-motion='full'] .finish__stamp {
+  animation: finish-thunk 0.2s cubic-bezier(0.5, 0, 0.9, 0.6) 1.84s backwards;
+}
+
+:root[data-motion='full'] .finish__band {
+  animation: finish-dip 0.3s var(--ease-out) 1.84s;
+}
+
+:root[data-motion='full'] .finish__sparks {
+  animation: finish-sparks 0.55s var(--ease-out) 1.95s;
+}
+
+@keyframes finish-thunk {
+  from { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes finish-dip {
+  0%, 100% { translate: 0 0; }
+  30% { translate: 0 2px; }
+}
+
+@keyframes finish-sparks {
+  0% { opacity: 0; scale: 0.7; }
+  30% { opacity: 1; }
+  100% { opacity: 0; scale: 1.25; }
 }
 
 /* The save band inherits --band from here: the book's deep ink, so it stands out from the ink behind it. */
