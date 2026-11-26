@@ -1,0 +1,140 @@
+/* Full screen: the dialog fills the viewport, the genre band on top, the paper body scrolls. */
+.recap {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: #1a1a1a;
+}
+
+.recap::backdrop {
+  background: rgb(10 11 13 / 0.6);
+}
+
+.recap__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: max(var(--s-7), env(safe-area-inset-top, 0px)) var(--s-3) var(--s-6) var(--s-5);
+  background: var(--band-pattern, none), var(--band, var(--g-unclassified));
+  color: var(--band-on, var(--g-unclassified-on));
+}
+
+.recap__heading {
+  margin: var(--s-3) 0 0;
+  font: var(--t-title);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.recap__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.recap__body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5) max(var(--s-6), env(safe-area-inset-bottom, 0px));
+}
+
+.recap__range {
+  margin: 0;
+}
+
+.recap__quiet,
+.recap__ask {
+  margin: 0 0 var(--s-5);
+  max-width: 40ch;
+}
+
+.recap__big {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0 0 var(--s-5);
+}
+
+.recap__big div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.recap__big dt {
+  font: var(--t-fact);
+  color: var(--ink-2);
+}
+
+.recap__big dd {
+  margin: var(--s-2) 0 0;
+  font: var(--t-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap__finished,
+.recap__facts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  list-style: none;
+}
+
+.recap__finished li {
+  padding: var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.recap__title {
+  font: var(--t-label);
+}
+
+.recap__by {
+  color: var(--ink-2);
+}
+
+.recap__facts li {
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.recap__done {
+  width: 100%;
+}
+
+.recap__choices {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.recap__later {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  font: var(--t-label);
+  color: var(--ink-2);
+  text-decoration: underline;
+  cursor: pointer;
+}

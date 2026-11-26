@@ -262,3 +262,55 @@ export function genreFromSubjects(subjects: string[]): GenreId {
   const text = subjects.join('\n')
   return SUBJECT_RULES.find(([, re]) => re.test(text))?.[0] ?? 'unclassified'
 }
+
+export interface WeekRecap {
+  from: string // Monday, YYYY-MM-DD
+  to: string // Sunday
+  minutes: number
+  pages: number
+  sessions: number
+  daysRead: number
+  finished: ShelfItem[]
+  longestSession: number // minutes
+  topBook: { book: ShelfItem; minutes: number } | null
+  topGenre: GenreId | null
+  bestDay: { day: string; minutes: number } | null
+  streak: number
+}
+
+/** The current Monday-to-Sunday week, totalled. Closed sessions only. */
+export function weekRecap(sessions: ReadingSession[], books: ShelfItem[], now: Date): WeekRecap {
+  const from = addDays(localDay(now), -((now.getDay() + 6) % 7))
+  const to = addDays(from, 6)
+  const closed = sessions.filter((s) => s.endedAt !== null)
+  const days = dayTotals(closed, books, streakInfo(closed, now), from, to, now)
+  const bookOf = new Map(books.map((b) => [b.id, b]))
+  const perBook = new Map<string, number>()
+  const perGenre = new Map<GenreId, number>()
+  for (const d of days)
+    for (const b of d.books) {
+      perBook.set(b.shelfItemId, (perBook.get(b.shelfItemId) ?? 0) + b.minutes)
+      const g = bookOf.get(b.shelfItemId)?.genre
+      if (g) perGenre.set(g, (perGenre.get(g) ?? 0) + b.minutes)
+    }
+  const top = [...perBook].sort((a, b) => b[1] - a[1])[0]
+  const best = [...days].sort((a, b) => b.minutes - a.minutes)[0]
+  const week = closed.filter((s) => {
+    const d = localDay(s.startedAt)
+    return d >= from && d <= to
+  })
+  return {
+    from,
+    to,
+    minutes: days.reduce((t, d) => t + d.minutes, 0),
+    pages: days.reduce((t, d) => t + d.pages, 0),
+    sessions: week.length,
+    daysRead: days.filter((d) => d.minutes > 0 || d.pages > 0).length,
+    finished: books.filter((b) => b.status === 'finished' && b.finishedAt && localDay(b.finishedAt) >= from && localDay(b.finishedAt) <= to),
+    longestSession: week.reduce((m, s) => Math.max(m, sessionMinutes(s, now)), 0),
+    topBook: top && bookOf.get(top[0]) ? { book: bookOf.get(top[0])!, minutes: top[1] } : null,
+    topGenre: [...perGenre].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+    bestDay: best && best.minutes > 0 ? { day: best.day, minutes: best.minutes } : null,
+    streak: streakInfo(closed, now).count,
+  }
+}

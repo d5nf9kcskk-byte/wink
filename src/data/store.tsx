@@ -625,6 +625,8 @@ function derive(c: Core): WinkApi {
     books,
     sessions,
     activeSession: pid ? openSessionOf(copy.sessions, pid) : null,
+    allBooks: copy.books,
+    allSessions: copy.sessions,
     heroBook,
     sync: {
       status,

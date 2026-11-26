@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MotionConfig } from 'motion/react'
 import { BookOpen, Compass, Library, User, Users, type LucideIcon } from 'lucide-react'
+import { SundayRecapPrompt } from './components/Recap'
 import { RollingNumber } from './components/RollingNumber'
 import { WinkMark } from './components/WinkMark'
 import { useWink } from './data/store'
@@ -107,6 +108,8 @@ function Shell() {
           </div>
         )}
       </main>
+
+      {!full && activeProfile && <SundayRecapPrompt key={activeProfile.id} profile={activeProfile} />}
 
       {banner && (
         <SessionBanner

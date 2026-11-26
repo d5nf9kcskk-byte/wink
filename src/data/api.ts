@@ -21,6 +21,9 @@ export interface WinkState {
   /** The active profile's sessions, closed and open, newest first. */
   sessions: ReadingSession[]
   activeSession: ReadingSession | null
+  /** Every profile's books and sessions, so a parent can see a young reader's recap without switching. */
+  allBooks: ShelfItem[]
+  allSessions: ReadingSession[]
   /** The book shown large on Home: the chosen hero, else the most recently read 'reading' book. */
   heroBook: ShelfItem | null
   /** Sync problems only. */

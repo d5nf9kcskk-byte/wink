@@ -9,6 +9,7 @@ import {
   streakInfo,
   todayProgress,
   weekSpines,
+  weekRecap,
 } from './progress'
 import type { GenreId, ReadingSession, ShelfItem } from './types'
 
@@ -451,5 +452,34 @@ describe('genreFromSubjects', () => {
     [[], 'unclassified'],
   ])('%j → %s', (subjects, genre) => {
     expect(genreFromSubjects(subjects)).toBe(genre)
+  })
+})
+
+describe('weekRecap', () => {
+  it('totals Monday to Sunday and skips last week', () => {
+    const books = [
+      book('b1', { genre: 'mystery' }),
+      book('b2', { genre: 'romance', status: 'finished', finishedAt: new Date(2026, 8, 24).toISOString() }),
+      book('b3', { status: 'finished', finishedAt: new Date(2026, 8, 18).toISOString() }),
+    ]
+    const sessions = [
+      session(new Date(2026, 8, 21, 9), 30, 20), // Monday
+      session(new Date(2026, 8, 23, 9), 45, 10, 'b2'),
+      session(new Date(2026, 8, 25, 9), 10, 5),
+      session(new Date(2026, 8, 20, 9), 60, 50), // last Sunday
+      session(new Date(2026, 8, 26, 9), null), // still open
+    ]
+    const r = weekRecap(sessions, books, NOW)
+    expect(r.from).toBe('2026-09-21')
+    expect(r.to).toBe('2026-09-27')
+    expect(r.minutes).toBe(85)
+    expect(r.pages).toBe(35)
+    expect(r.sessions).toBe(3)
+    expect(r.daysRead).toBe(3)
+    expect(r.finished.map((b) => b.id)).toEqual(['b2'])
+    expect(r.longestSession).toBe(45)
+    expect(r.topBook?.book.id).toBe('b2')
+    expect(r.topGenre).toBe('romance')
+    expect(r.bestDay).toEqual({ day: '2026-09-23', minutes: 45 })
   })
 })

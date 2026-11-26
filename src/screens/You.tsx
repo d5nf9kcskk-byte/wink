@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Check,
+  CalendarDays,
   ChevronRight,
   CircleAlert,
   CloudCheck,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Band } from '../components/Band'
 import { PinPad } from '../components/PinPad'
+import { Recap } from '../components/Recap'
 import { RollingNumber } from '../components/RollingNumber'
 import { Sheet } from '../components/Sheet'
 import type { WinkState } from '../data/api'
@@ -58,6 +60,7 @@ export function You() {
         <p className="you__since">Reading with Wink since {since}</p>
       </header>
       <Profiles me={me} />
+      <Recaps me={me} />
       <MotionSetting />
       <SyncStatus />
       {!isChild && <Account />}
@@ -167,6 +170,34 @@ function Profiles({ me }: { me: Profile }) {
       <UnlockSheet target={locked} open={unlocking} onClose={() => setUnlocking(false)} />
       <AddChildSheet open={adding} onClose={() => setAdding(false)} />
       <AddChildSheet changePin open={changingPin} onClose={() => setChangingPin(false)} />
+    </Section>
+  )
+}
+
+/** Any reader can open their own recap; an adult can also open each young reader's without switching profiles. */
+function Recaps({ me }: { me: Profile }) {
+  const { profiles } = useWink()
+  const [showing, setShowing] = useState(me)
+  const [open, setOpen] = useState(false)
+  const show = (p: Profile) => {
+    setShowing(p)
+    setOpen(true)
+  }
+  const kids = me.ageBand === 'adult' ? profiles.filter((p) => p.ageBand === 'child' && p.parentProfileId === me.id) : []
+  return (
+    <Section title="Weekly recap">
+      <p className="you__note">Minutes, pages, and finished books from Monday to Sunday. It also pops up on Sundays.</p>
+      <Band className="you__btn" onClick={() => show(me)}>
+        <CalendarDays size={22} strokeWidth={2.25} aria-hidden="true" />
+        See my weekly recap
+      </Band>
+      {kids.map((k) => (
+        <Band key={k.id} className="you__btn" genre="young" onClick={() => show(k)}>
+          <CalendarDays size={22} strokeWidth={2.25} aria-hidden="true" />
+          See {k.displayName}'s weekly recap
+        </Band>
+      ))}
+      <Recap profile={showing} open={open} onClose={() => setOpen(false)} />
     </Section>
   )
 }
