@@ -4,14 +4,17 @@ import {
   CalendarDays,
   ChevronRight,
   CircleAlert,
+  CircleCheck,
   CloudCheck,
   CloudOff,
+  Download,
   HardDrive,
   KeyRound,
   Lock,
   LogIn,
   LogOut,
   RefreshCw,
+  RotateCw,
   UserPlus,
   type LucideIcon,
 } from 'lucide-react'
@@ -25,6 +28,7 @@ import { useWink } from '../data/store'
 import { genreVars } from '../lib/genres'
 import { setMotionPref, useMotionPref } from '../lib/motion'
 import type { MotionPref, Profile } from '../lib/types'
+import { checkForUpdate, getAutoUpdate, setAutoUpdate, updateReady } from '../lib/update'
 import './You.css'
 
 function reason(e: unknown): string {
@@ -63,6 +67,7 @@ export function You() {
       <Recaps me={me} />
       <MotionSetting />
       <SyncStatus />
+      <Updates />
       {!isChild && <Account />}
     </div>
   )
@@ -484,6 +489,70 @@ function MotionSetting() {
           p. <RollingNumber text={flipped ? '386' : '248'} />
         </span>
       </Band>
+    </Section>
+  )
+}
+
+function Updates() {
+  const [auto, setAuto] = useState(getAutoUpdate)
+  const [state, setState] = useState<'idle' | 'checking' | 'ready' | 'latest' | 'unsupported' | 'error'>(() =>
+    updateReady() ? 'ready' : 'idle',
+  )
+  const noteId = useId()
+  const line: Partial<Record<typeof state, [LucideIcon, string]>> = {
+    ready: [Download, 'A new version of Wink is ready. Restart to start using it.'],
+    latest: [CircleCheck, "You're on the latest version of Wink."],
+    unsupported: [CircleAlert, 'Updates only work in the installed app, not in this preview.'],
+    error: [CircleAlert, "Couldn't check for updates. Make sure you're online and try again."],
+  }
+  const [StatusIcon, statusText] = line[state] ?? []
+
+  return (
+    <Section title="Updates">
+      <p id={noteId} className="you__note">
+        Check for a new version each time Wink opens. When one is found, Wink restarts into it right away.
+      </p>
+      <div className="you__segments" role="radiogroup" aria-label="Check for updates on open" aria-describedby={noteId}>
+        {([true, false] as const).map((on) => (
+          <label key={String(on)} className={`you__segment${auto === on ? ' you__segment--on' : ''}`}>
+            <input
+              className="visually-hidden"
+              type="radio"
+              name="you-updates"
+              checked={auto === on}
+              onChange={() => {
+                setAutoUpdate(on)
+                setAuto(on)
+              }}
+            />
+            {on ? 'On' : 'Off'}
+          </label>
+        ))}
+      </div>
+      {StatusIcon && (
+        <p className="you__status" role="status">
+          <StatusIcon size={22} strokeWidth={2} aria-hidden="true" />
+          {statusText}
+        </p>
+      )}
+      {state === 'ready' ? (
+        <Band className="you__btn" onClick={() => location.reload()}>
+          <RotateCw size={22} strokeWidth={2.25} aria-hidden="true" />
+          Restart Wink
+        </Band>
+      ) : (
+        <Band
+          className="you__btn"
+          onClick={() => {
+            if (state === 'checking') return
+            setState('checking')
+            checkForUpdate().then(setState, () => setState('error'))
+          }}
+        >
+          <RefreshCw size={22} strokeWidth={2.25} aria-hidden="true" />
+          {state === 'checking' ? 'Checking…' : 'Check for updates'}
+        </Band>
+      )}
     </Section>
   )
 }
