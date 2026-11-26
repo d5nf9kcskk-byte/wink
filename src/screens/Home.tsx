@@ -116,7 +116,7 @@ export function Home() {
   const { goal } = activeProfile
   const kid = activeProfile.ageBand === 'child'
   const reading = books.filter((b) => b.status === 'reading')
-  const shelf = reading.length >= 2
+  const shelf = reading.length >= 1
   const streak = streakInfo(sessions, now)
   const level = levelFor(sessions, books, now)
   const today = todayProgress(sessions, goal, now, books)
