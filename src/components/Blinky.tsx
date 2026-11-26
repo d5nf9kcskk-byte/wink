@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { rideMs, useMotionPref } from '../lib/motion'
+import { DRAWN, HELD_NUBS, todaysOutfit, type OutfitId } from '../lib/outfit'
 import { localDay } from '../lib/progress'
+import { Outfit } from './Outfit'
 import './Blinky.css'
 
 /** Pixels per art unit. The art is drawn in head units: head center at 0,0, radius 25, surface 27 below. */
@@ -74,8 +76,34 @@ function TinyBook({ open }: { open: boolean }) {
   )
 }
 
-function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
+/** Today's outfit, worked out once per app start. */
+const OUTFIT = todaysOutfit()
+
+/**
+ * Blinky's drawing. Every Blinky wears today's outfit; `props` (the idle Blinky only) adds its background
+ * effect and held prop, with his nubs moved to hold it. `swapFrom` plays the shimmy swap from that outfit
+ * (null: from none).
+ */
+function Art({
+  flip,
+  book,
+  props = false,
+  swapFrom,
+}: {
+  flip: boolean
+  book?: 'open' | 'closed'
+  props?: boolean
+  swapFrom?: OutfitId | null
+}) {
   const lenses = useId()
+  const swapping = swapFrom !== undefined
+  const nubs = (props && HELD_NUBS[OUTFIT]) || [[-11, 25], [9, 26]]
+  const layer = (layer: 'back' | 'wear' | 'held') => (
+    <>
+      {swapFrom && <Outfit id={swapFrom} layer={layer} swap="old" />}
+      <Outfit id={OUTFIT} layer={layer} swap={swapping ? 'new' : undefined} />
+    </>
+  )
   return (
     <>
       <defs>
@@ -85,6 +113,7 @@ function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
         </clipPath>
       </defs>
       <g className="blinky__body" transform={flip ? 'scale(-1 1)' : undefined} stroke={LINE} strokeWidth={3}>
+        {props && layer('back')}
         {SEGS.map((s, i) => (
           <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
             <g className="blinky__wave" style={{ '--i': i + 1 } as CSSProperties}>
@@ -112,6 +141,7 @@ function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
                 <path d="M-16 0 Q-12 3 -8 0 M8 0 Q12 3 16 0" fill="none" strokeWidth={2.2} strokeLinecap="round" />
                 <ellipse cx={0} cy={13} rx={4} ry={5} fill={LINE} stroke="none" />
               </g>
+              {layer('wear')}
               {/* Surprise props: hidden until a surprise plays (see SURPRISES). */}
               <circle className="blinky__fog" cx={-13} cy={-2} r={9.5} fill="#fff" stroke="none" />
               <g clipPath={`url(#${lenses})`}>
@@ -140,8 +170,24 @@ function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
                 <circle cx={-46} cy={-12} r={3} />
                 <circle cx={-58} cy={-13} r={2.5} />
               </g>
-              <circle className="blinky__nub-l" cx={-11} cy={25} r={4.5} fill={LIGHT} />
-              <circle cx={9} cy={26} r={4.5} fill={LIGHT} />
+              {props && layer('held')}
+              <circle className="blinky__nub-l" cx={nubs[0][0]} cy={nubs[0][1]} r={4.5} fill={LIGHT} />
+              <circle cx={nubs[1][0]} cy={nubs[1][1]} r={4.5} fill={LIGHT} />
+              {swapping && (
+                <g className="blinky__swap-sparkles" fill="#e9b44c" strokeWidth={1}>
+                  {[
+                    [-24, -30],
+                    [24, -32],
+                    [0, -42],
+                  ].map(([x, y], n) => (
+                    <path
+                      key={x}
+                      d={`M${x} ${y - 5} L${x + 1.3} ${y - 1.3} L${x + 5} ${y} L${x + 1.3} ${y + 1.3} L${x} ${y + 5} L${x - 1.3} ${y + 1.3} L${x - 5} ${y} L${x - 1.3} ${y - 1.3} Z`}
+                      style={{ '--i': n } as CSSProperties}
+                    />
+                  ))}
+                </g>
+              )}
             </g>
           </g>
         </g>
@@ -361,6 +407,57 @@ function useSurprise(svg: RefObject<SVGSVGElement | null>, idle: boolean) {
   return now
 }
 
+const WORN = 'wink.blinky.outfit'
+let swapClaimed = false
+
+/**
+ * The shimmy swap: once, on the first open on or after an outfit change, the visible idle Blinky wiggles
+ * out of the old outfit and into today's. Returns the outfit he's swapping from while it plays.
+ */
+function useOutfitSwap(svg: RefObject<SVGSVGElement | null>, idle: boolean) {
+  const pref = useMotionPref()
+  const [from, setFrom] = useState<OutfitId | null | undefined>(undefined)
+  const still = useRef(idle)
+  useEffect(() => {
+    still.current = idle
+  }, [idle])
+  useEffect(() => {
+    let last: string | null = null
+    try {
+      last = localStorage.getItem(WORN)
+    } catch {
+      return // no storage: no way to know it changed, so no swap
+    }
+    if (last === OUTFIT || swapClaimed) return
+    const wear = () => {
+      try {
+        localStorage.setItem(WORN, OUTFIT)
+      } catch {
+        /* storage blocked */
+      }
+    }
+    if (pref !== 'full') return wear()
+    let t = 0
+    const attempt = () => {
+      if (swapClaimed) return
+      const el = svg.current
+      const r = el?.getBoundingClientRect()
+      const seen = !!el && !!r && r.bottom > 0 && r.top < innerHeight && (el.checkVisibility?.({ opacityProperty: true }) ?? true)
+      if (!still.current || !seen) {
+        t = window.setTimeout(attempt, 1500)
+        return
+      }
+      swapClaimed = true
+      wear()
+      setFrom(last && DRAWN.has(last as OutfitId) ? (last as OutfitId) : null)
+      t = window.setTimeout(() => setFrom(undefined), 3500)
+    }
+    t = window.setTimeout(attempt, 700)
+    return () => clearTimeout(t)
+  }, [pref, svg])
+  return from
+}
+
 /**
  * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
  * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there,
@@ -389,7 +486,8 @@ export function Blinky({
   const [flip, setFlip] = useState(face === 1)
   const [moving, setMoving] = useState(false)
   const doze = useDoze()
-  const surprise = useSurprise(svg, !moving && doze === 'awake')
+  const swapFrom = useOutfitSwap(svg, !moving && doze === 'awake')
+  const surprise = useSurprise(svg, !moving && doze === 'awake' && swapFrom === undefined)
   const cutShort = useRef(false)
   const settled = useRef(onSettle)
   useLayoutEffect(() => {
@@ -511,14 +609,14 @@ export function Blinky({
   return (
     <svg
       ref={svg}
-      className={`blinky${moving ? ' blinky--moving' : ''}${doze === 'awake' ? '' : ` blinky--${doze}`}${surprise ? ` blinky--s-${surprise}` : ''}`}
+      className={`blinky${moving ? ' blinky--moving' : ''}${doze === 'awake' ? '' : ` blinky--${doze}`}${surprise ? ` blinky--s-${surprise}` : ''}${swapFrom !== undefined ? ' blinky--swap' : ''}`}
       viewBox="-35 -48 115 75"
       width={115 * S}
       height={75 * S}
       aria-hidden="true"
       focusable="false"
     >
-      <Art flip={flip} />
+      <Art flip={flip} props swapFrom={swapFrom} />
     </svg>
   )
 }

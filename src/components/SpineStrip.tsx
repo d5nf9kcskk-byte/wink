@@ -24,8 +24,8 @@ function useHeroCenter(heroId: string | null) {
     if (!ul) return
     const measure = () => {
       const li = (ul.querySelector('[aria-pressed="true"]') ?? ul.querySelector('.spine-strip__spine'))?.parentElement
-      // No closer to the strip's start than his antenna curls reach, or the strip's edge clips them.
-      if (li) setCenter(Math.max(32, li.offsetLeft + li.offsetWidth / 2))
+      // No closer to the strip's start than his antennae and held outfit props reach, or the strip's edge clips them.
+      if (li) setCenter(Math.max(48, li.offsetLeft + li.offsetWidth / 2))
     }
     measure()
     const ro = new ResizeObserver(measure)

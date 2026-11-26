@@ -1,0 +1,217 @@
+/* Outfit motion: gentle, looping, Full motion only. Moving pieces turn on their own box (only those:
+   pieces drawn with a rotate() attribute keep their user-space origin). */
+:is(.outfit__scarf-tail, .outfit__daisy, .outfit__leaf, .outfit__cone, .outfit__fork, .outfit__sun, .outfit__steam path,
+  .outfit__drop, .outfit__sprout, .outfit__drip, .outfit__falling, .outfit--old > *, .outfit--new > *) {
+  transform-box: fill-box;
+}
+
+:root[data-motion='full'] .outfit__scarf-tail {
+  transform-origin: 0 0;
+  animation: outfit-sway 2.6s ease-in-out infinite alternate;
+}
+
+:root[data-motion='full'] .outfit__daisy {
+  transform-origin: 50% 100%;
+  animation: outfit-sway 2.2s ease-in-out infinite alternate;
+}
+
+:root[data-motion='full'] .outfit__leaf {
+  transform-origin: 50% 100%;
+  animation: outfit-rock 3.2s ease-in-out infinite alternate;
+}
+
+:root[data-motion='full'] .outfit__cone {
+  transform-origin: 50% 100%;
+  animation: outfit-sway 3s ease-in-out infinite alternate;
+}
+
+:root[data-motion='full'] .outfit__fork {
+  transform-origin: 50% 100%;
+  animation: outfit-tilt 4s ease-in-out infinite;
+}
+
+:root[data-motion='full'] .outfit__sun {
+  transform-origin: center;
+  animation: outfit-spin 24s linear infinite;
+}
+
+/* Steam curls up and drifts left, then fades. */
+.outfit__steam path {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .outfit__steam path {
+  animation: outfit-steam 2.8s ease-out infinite;
+  animation-delay: calc(var(--i) * 1.4s);
+}
+
+:root:not([data-motion='full']) .outfit__steam path {
+  opacity: 0.6;
+}
+
+/* Spring: drops fall from the spout onto the sprout, which slowly grows. */
+.outfit__drop {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .outfit__drop {
+  animation: outfit-drop 1.5s ease-in infinite;
+  animation-delay: calc(var(--i) * 0.5s);
+}
+
+:root[data-motion='full'] .outfit__sprout {
+  transform-origin: 50% 100%;
+  animation: outfit-grow 40s ease-out forwards;
+}
+
+/* Summer: a drip slides down the cone and falls to the shelf every few seconds. */
+.outfit__drip {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .outfit__drip {
+  animation: outfit-drip 4s ease-in infinite;
+}
+
+/* Fall: leaves tumble down behind him and fade at the shelf. */
+.outfit__falling {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .outfit__falling {
+  transform-origin: center;
+  animation: outfit-fall 6s linear infinite;
+  animation-delay: calc(var(--i) * -1.5s);
+}
+
+@keyframes outfit-sway {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+
+@keyframes outfit-rock {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(4deg) translateY(-0.5px); }
+}
+
+@keyframes outfit-tilt {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-10deg); }
+}
+
+@keyframes outfit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes outfit-steam {
+  0% { opacity: 0; transform: translate(0, 2px); }
+  25% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(-4px, -8px); }
+}
+
+@keyframes outfit-drop {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  85% { opacity: 1; transform: translateY(10px); }
+  100% { opacity: 0; transform: translateY(11px); }
+}
+
+@keyframes outfit-grow {
+  from { transform: scaleY(0.3); }
+}
+
+@keyframes outfit-drip {
+  0%, 40% { opacity: 0; transform: translate(0, 0); }
+  45% { opacity: 1; }
+  65% { opacity: 1; transform: translate(2px, 6px); }
+  95% { opacity: 1; transform: translate(2px, 22px); }
+  100% { opacity: 0; transform: translate(2px, 22px); }
+}
+
+@keyframes outfit-fall {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-8px, 72px) rotate(300deg); }
+}
+
+/* ---- Shimmy swap: happy wiggle, old pieces tumble off, new ones settle on, held item drops in, wink. ---- */
+:root[data-motion='full'] .blinky--swap .blinky__head {
+  animation: outfit-shimmy 1.4s ease-in-out;
+}
+
+:root[data-motion='full'] .blinky--swap .blinky__ant {
+  animation: outfit-wiggle 0.35s ease-in-out 4 alternate;
+}
+
+:root[data-motion='full'] .blinky--swap [data-w] > .blinky__wave {
+  animation: blinky-ripple 0.45s ease-in-out 3;
+  animation-delay: calc(var(--i) * 0.08s);
+}
+
+:root[data-motion='full'] .blinky--swap .blinky__eye--wink {
+  animation: blinky-slow-wink 0.8s linear 2.6s;
+}
+
+.outfit--old {
+  pointer-events: none;
+}
+
+:root[data-motion='full'] .outfit--old > * {
+  transform-origin: center;
+  animation: outfit-tumble 0.9s ease-in 0.5s forwards;
+}
+
+:root[data-motion='full'] .outfit--new.outfit--wear > * {
+  transform-origin: center;
+  animation: outfit-settle 0.9s var(--ease-out) 1.2s backwards;
+}
+
+:root[data-motion='full'] :is(.outfit--new.outfit--held, .outfit--new.outfit--back) > * {
+  animation: outfit-drop-in 0.7s var(--ease-out) 1.9s backwards;
+}
+
+.blinky__swap-sparkles {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .blinky--swap .blinky__swap-sparkles path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: outfit-pop 0.6s var(--ease-out) backwards;
+  animation-delay: calc(2.7s + var(--i) * 0.12s);
+}
+
+:root[data-motion='full'] .blinky--swap .blinky__swap-sparkles {
+  opacity: 1;
+}
+
+@keyframes outfit-shimmy {
+  0%, 100% { transform: none; }
+  15%, 45%, 75% { transform: translateX(-3px) rotate(-6deg); }
+  30%, 60%, 90% { transform: translateX(3px) rotate(6deg); }
+}
+
+@keyframes outfit-wiggle {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(10deg); }
+}
+
+@keyframes outfit-tumble {
+  to { opacity: 0; transform: translate(-12px, 34px) rotate(-120deg); }
+}
+
+@keyframes outfit-settle {
+  from { opacity: 0; transform: translate(18px, -10px) rotate(25deg); }
+}
+
+@keyframes outfit-drop-in {
+  from { opacity: 0; transform: translateY(-14px); }
+  70% { transform: translateY(1px); }
+}
+
+@keyframes outfit-pop {
+  0% { opacity: 0; transform: scale(0.3); }
+  40% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1); }
+}

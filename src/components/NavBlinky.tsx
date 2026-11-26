@@ -42,7 +42,8 @@ export function NavBlinky({ list, tab, home }: { list: RefObject<HTMLUListElemen
       if (!li || !bar) return
       // On the rail he stays mid-rail and the spot moves down; on the bar, inset at either end so the whole
       // body, antennae included, stays on screen.
-      const center = rail ? bar / 2 : Math.min(bar - 34, Math.max(34, li.offsetLeft + li.offsetWidth / 2))
+      // 48: room for his antennae and an outfit's held prop, whichever way he faces.
+      const center = rail ? bar / 2 : Math.min(bar - 48, Math.max(48, li.offsetLeft + li.offsetWidth / 2))
       const along = rail ? li.offsetTop : center
       const from = last.current
       if (from === along) return
