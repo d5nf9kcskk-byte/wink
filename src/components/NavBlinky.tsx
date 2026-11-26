@@ -1,51 +1,70 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { RIDE_EASE, rideMs } from '../lib/motion'
 import { setNavSpot, type Facing, type NavSpot } from '../lib/perch'
 import { Blinky } from './Blinky'
 import './NavBlinky.css'
 
-type Spot = { left: number; width: number; center: number; mode: 'crawl' | 'ride'; ms: number }
+type Spot = { left: number; top: number; width: number; center: number; mode: 'crawl' | 'ride'; ms: number }
+
+const RAIL = typeof matchMedia === 'function' ? matchMedia('(min-width: 720px)') : null
+/** True from 720px, where the tab bar becomes a rail down the left side. */
+function useRail() {
+  return useSyncExternalStore(
+    (cb) => {
+      RAIL?.addEventListener('change', cb)
+      return () => RAIL?.removeEventListener('change', cb)
+    },
+    () => RAIL?.matches ?? false,
+  )
+}
 
 /**
  * The tab bar's active-tab line, and Blinky on the bar's top edge above the active tab. Each tab switch
  * picks a style at random: Blinky inchworms over while the line jumps, or rides the line as it glides.
- * On Home, Blinky lives on the spine strip, so here he steps out of view once he has arrived.
+ * On the rail (wide screens) the tabs stack, so he always rides the line up and down, standing in the
+ * roomier gap above the active tab. On Home, Blinky lives on the spine strip, so here he steps out of
+ * view once he has arrived.
  */
 export function NavBlinky({ list, tab, home }: { list: RefObject<HTMLUListElement | null>; tab: string; home: boolean }) {
   const [spot, setSpot] = useState<Spot | null>(null)
   // The tab Blinky last came to rest at.
   const [restedAt, setRestedAt] = useState<string | null>(null)
   const last = useRef<number | null>(null)
+  const rail = useRail()
 
   useLayoutEffect(() => {
     const ul = list.current
     if (!ul) return
     let switched = true
     const measure = () => {
-      const li = ul.querySelector('[aria-current="page"]')?.parentElement
+      const li = ul.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement
       const bar = ul.parentElement?.clientWidth
       if (!li || !bar) return
-      // Inset at either end so the whole body, antennae included, stays on screen.
-      const center = Math.min(bar - 34, Math.max(34, li.offsetLeft + li.offsetWidth / 2))
+      // On the rail he stays mid-rail and the spot moves down; on the bar, inset at either end so the whole
+      // body, antennae included, stays on screen.
+      const center = rail ? bar / 2 : Math.min(bar - 34, Math.max(34, li.offsetLeft + li.offsetWidth / 2))
+      const along = rail ? li.offsetTop : center
       const from = last.current
-      if (from === center) return
-      last.current = center
-      const mode = switched && from !== null && Math.random() < 0.5 ? 'ride' : 'crawl'
-      setSpot({ left: li.offsetLeft, width: li.offsetWidth, center, mode, ms: from === null ? 0 : rideMs(Math.abs(center - from)) })
+      if (from === along) return
+      last.current = along
+      const mode = rail ? 'ride' : switched && from !== null && Math.random() < 0.5 ? 'ride' : 'crawl'
+      const ms = from === null || !switched ? 0 : rideMs(Math.abs(along - from))
+      setSpot({ left: li.offsetLeft, top: li.offsetTop, width: li.offsetWidth, center, mode, ms })
       switched = false
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(ul)
     return () => ro.disconnect()
-  }, [list, tab])
+  }, [list, tab, rail])
 
   useEffect(() => {
     setNavSpot(spot)
     return () => setNavSpot(null)
   }, [spot])
 
-  const ride = spot?.mode === 'ride'
+  const ride = spot?.mode === 'ride' && spot.ms > 0
+  const glide = (props: string) => (ride ? props.split(' ').map((p) => `${p} ${spot.ms}ms ${RIDE_EASE}`).join(', ') : 'none')
   return (
     <>
       {spot && (
@@ -53,16 +72,34 @@ export function NavBlinky({ list, tab, home }: { list: RefObject<HTMLUListElemen
         <span
           className="app-nav__line"
           aria-hidden="true"
-          style={{
-            width: spot.width,
-            transform: `translateX(${spot.left}px)`,
-            transition: ride ? `transform ${spot.ms}ms ${RIDE_EASE}, width ${spot.ms}ms ${RIDE_EASE}` : 'none',
-          }}
+          style={
+            rail
+              ? { width: spot.width - 48, transform: `translate(24px, ${spot.top}px)`, transition: glide('transform') }
+              : { width: spot.width, transform: `translateX(${spot.left}px)`, transition: glide('transform width') }
+          }
         />
         </span>
       )}
-      <div className={`app-nav__perch${home && restedAt === tab ? ' app-nav__perch--away' : ''}`} aria-hidden="true">
-        <Blinky center={spot?.center ?? null} mode={spot?.mode} onSettle={() => setRestedAt(tab)} />
+      <div
+        className={`app-nav__perch${home && restedAt === tab ? ' app-nav__perch--away' : ''}`}
+        aria-hidden="true"
+        style={
+          rail && spot
+            ? {
+                transform: `translateY(${spot.top}px)`,
+                // Keeps the stylesheet's fade and sheet hand-off timings alongside the glide.
+                transition: [ride && glide('transform'), 'opacity var(--dur-2) var(--ease-out)', 'visibility 0s linear var(--dur-3)']
+                  .filter(Boolean)
+                  .join(', '),
+              }
+            : undefined
+        }
+        // On the rail the perch itself rides, so Blinky only ever settles in place; mark arrival when it lands.
+        onTransitionEnd={(e) => {
+          if (rail && e.propertyName === 'transform' && e.target === e.currentTarget) setRestedAt(tab)
+        }}
+      >
+        <Blinky center={spot?.center ?? null} mode={rail ? 'crawl' : spot?.mode} onSettle={() => !(rail && ride) && setRestedAt(tab)} />
       </div>
     </>
   )

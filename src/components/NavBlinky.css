@@ -1,4 +1,4 @@
-/* Phones only: the rail from 720px keeps its own per-tab line and has no Blinky yet. */
+/* One active-tab line for the whole bar (or rail), so it can glide; Blinky's perch rides above it. */
 .app-nav__line,
 .app-nav__perch {
   position: absolute;
@@ -23,10 +23,20 @@
   opacity: 0;
 }
 
+/* The rail: the line sits atop the active tab (moved by translateY), and the perch is the roomier gap
+   above it, 37.5px tall, so Blinky never covers the tab above. */
 @media (min-width: 720px) {
-  .app-nav__line,
+  .app-nav__line {
+    top: 0;
+  }
+
   .app-nav__perch {
-    display: none;
+    top: -37.5px;
+    bottom: auto;
+  }
+
+  .app-nav .app-nav__list {
+    gap: var(--s-6);
   }
 }
 
