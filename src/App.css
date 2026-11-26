@@ -162,6 +162,13 @@ html:has(.app--full) {
   border-top: 3px solid var(--ink);
 }
 
+/* On phones one line glides between tabs instead (NavBlinky). */
+@media (max-width: 719px) {
+  .app-nav__tab[aria-current='page']::before {
+    content: none;
+  }
+}
+
 @media (hover: hover) {
   .app-nav__tab:hover {
     color: var(--ink);

@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { genreVars } from '../lib/genres'
+import { navSpot } from '../lib/perch'
+import { SheetBlinky } from './NavBlinky'
 import type { GenreId } from '../lib/types'
 import './Sheet.css'
 
@@ -19,6 +21,13 @@ type SheetProps = {
 export function Sheet({ open, onClose, title, genre, locked, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  // On a phone, a sheet opening over the tab bar scoops up the Blinky standing there.
+  const [wasOpen, setWasOpen] = useState(false)
+  const [perch, setPerch] = useState<ReturnType<typeof navSpot>>(null)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setPerch(navSpot())
+  }
 
   useEffect(() => {
     const d = ref.current
@@ -43,6 +52,7 @@ export function Sheet({ open, onClose, title, genre, locked, children }: SheetPr
         if (e.target === e.currentTarget && !locked) onClose()
       }}
     >
+      {perch && <SheetBlinky key={String(perch.center)} spot={perch} open={open} />}
       <div className="sheet__leaf on-paper">
         <header className="sheet__head">
           <h2 id={titleId} className="sheet__title">

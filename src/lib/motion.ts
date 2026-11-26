@@ -57,3 +57,9 @@ export function dur(pref: MotionPref, fullSeconds: number): number {
   if (pref === 'reduced') return Math.min(fullSeconds, 0.2)
   return fullSeconds
 }
+
+/** Blinky's rides ease in and out on a sine; this is the same curve for CSS that moves in step with one. */
+export const RIDE_EASE = 'cubic-bezier(0.37, 0, 0.63, 1)'
+
+/** How long a Blinky ride over `px` takes: 0.55s across a tab, up to 0.85s across the bar. */
+export const rideMs = (px: number) => Math.round(Math.min(850, 550 + px))

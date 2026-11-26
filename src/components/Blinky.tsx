@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { useMotionPref } from '../lib/motion'
+import { rideMs, useMotionPref } from '../lib/motion'
 import './Blinky.css'
 
 /** Pixels per art unit. The art is drawn in head units: head center at 0,0, radius 25, surface 27 below. */
@@ -25,6 +25,10 @@ const SEGS = [
 ]
 
 const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
+/** Each segment trails the head by up to this much on a ride, so the body lags, then settles. */
+const LAG_MS = 60
+/** The most (art units) the tail may trail on a ride. */
+const MAX_TRAIL = 9
 
 /** How far (px) the part at weight w has moved through a stride at progress t. */
 function forward(w: number, t: number, stride: number) {
@@ -209,16 +213,37 @@ export function BlinkyHug({ nods, phase }: { nods: number; phase: 'idle' | 'pres
 
 /**
  * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
- * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there.
+ * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there,
+ * or with mode 'ride', glide there (riding something that moves, timed by rideMs). A move that cuts into an
+ * unfinished one always rides, to catch up. onSettle fires whenever Blinky comes to rest.
  */
-export function Blinky({ center }: { center: number | null }) {
+export function Blinky({
+  center,
+  mode = 'crawl',
+  face = -1,
+  rideFor,
+  onSettle,
+}: {
+  center: number | null
+  mode?: 'crawl' | 'ride'
+  /** Which way he faces when first placed: -1 left (as drawn), 1 right. */
+  face?: 1 | -1
+  /** A ride's length in ms, when it has to keep time with something else (default: rideMs of the distance). */
+  rideFor?: number
+  onSettle?: () => void
+}) {
   const pref = useMotionPref()
   const svg = useRef<SVGSVGElement>(null)
   // Head x in px, and which way the head points: -1 left (as drawn), 1 right.
   const pos = useRef<{ head: number; facing: 1 | -1 } | null>(null)
-  const [flip, setFlip] = useState(false)
+  const [flip, setFlip] = useState(face === 1)
   const [moving, setMoving] = useState(false)
   const doze = useDoze()
+  const cutShort = useRef(false)
+  const settled = useRef(onSettle)
+  useLayoutEffect(() => {
+    settled.current = onSettle
+  })
 
   useLayoutEffect(() => {
     const el = svg.current
@@ -230,9 +255,10 @@ export function Blinky({ center }: { center: number | null }) {
     const cur = pos.current
     const from = cur ? cur.head - cur.facing * HALF : center
     if (!cur || pref !== 'full' || Math.abs(center - from) < 1) {
-      const facing = cur?.facing ?? -1
+      const facing = cur?.facing ?? face
       pos.current = { head: center + facing * HALF, facing }
       place(pos.current.head)
+      settled.current?.()
       return
     }
 
@@ -245,19 +271,43 @@ export function Blinky({ center }: { center: number | null }) {
     const stride = dist / n
     const t0 = performance.now()
     let raf = 0
+    let done = false
     setMoving(true)
 
     const reset = () => parts.forEach((p) => p.removeAttribute('transform'))
+    const finish = (head: number) => {
+      done = true
+      pos.current = { head, facing }
+      place(head)
+      reset()
+      setMoving(false)
+      settled.current?.()
+    }
+
+    // Ride: the body center eases from where it was to the new spot; each segment trails by its share of LAG_MS.
+    const span = center - from
+    const ms = rideFor ?? rideMs(Math.abs(span))
+    const at = (t: number) => from + span * ease(Math.min(1, Math.max(0, t / ms)))
+    const ride = (now: number) => {
+      const t = now - t0
+      if (t >= ms + LAG_MS) return finish(center + facing * HALF)
+      const here = at(t)
+      const head = here + facing * HALF
+      pos.current = { head, facing }
+      place(head)
+      for (const p of parts) {
+        const w = Number(p.dataset.w)
+        // Capped, so the body only softens behind the head and never visibly stretches.
+        const lag = Math.min(MAX_TRAIL * w, (Math.abs(at(t - w * LAG_MS) - here) / S))
+        p.setAttribute('transform', `translate(${lag} 0)`)
+      }
+      raf = requestAnimationFrame(ride)
+    }
+
     const frame = (now: number) => {
       const elapsed = now - t0
       const k = Math.floor(elapsed / STRIDE_MS)
-      if (k >= n) {
-        pos.current = { head: start + facing * dist, facing }
-        place(pos.current.head)
-        reset()
-        setMoving(false)
-        return
-      }
+      if (k >= n) return finish(start + facing * dist)
       const t = (elapsed % STRIDE_MS) / STRIDE_MS
       const head = start + facing * (stride * k + forward(0, t, stride))
       pos.current = { head, facing }
@@ -271,13 +321,15 @@ export function Blinky({ center }: { center: number | null }) {
       }
       raf = requestAnimationFrame(frame)
     }
-    raf = requestAnimationFrame(frame)
+    raf = requestAnimationFrame(mode === 'ride' || cutShort.current ? ride : frame)
+    cutShort.current = false
     return () => {
       cancelAnimationFrame(raf)
+      if (!done) cutShort.current = true
       reset()
       setMoving(false)
     }
-  }, [center, pref])
+  }, [center, pref, mode, face, rideFor])
 
   return (
     <svg

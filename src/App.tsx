@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'motion/react'
 import { BookOpen, Compass, Library, User, Users, type LucideIcon } from 'lucide-react'
 import { SundayRecapPrompt } from './components/Recap'
+import { NavBlinky } from './components/NavBlinky'
 import { RollingNumber } from './components/RollingNumber'
 import { WinkMark } from './components/WinkMark'
 import { useWink } from './data/store'
@@ -58,6 +59,7 @@ export default function App() {
 function Shell() {
   const { activeProfile, activeSession, books, storageError } = useWink()
   const [route, go] = useRoute()
+  const tabList = useRef<HTMLUListElement>(null)
   const child = activeProfile?.ageBand === 'child'
   const hideFriends = route === 'friends' && child
   const redirect = hideFriends || (route === 'session' && !activeSession)
@@ -123,7 +125,7 @@ function Shell() {
           <span className="app-nav__mark">
             <WinkMark />
           </span>
-          <ul className="app-nav__list">
+          <ul ref={tabList} className="app-nav__list">
             {TABS.filter((t) => !(child && t.route === 'friends')).map(({ route: r, label: l, Icon }) => (
               <li key={r}>
                 <a
@@ -137,6 +139,7 @@ function Shell() {
               </li>
             ))}
           </ul>
+          <NavBlinky list={tabList} tab={tab} home={screen === 'home'} />
         </nav>
       )}
     </div>
