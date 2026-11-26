@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { rideMs, useMotionPref } from '../lib/motion'
+import { localDay } from '../lib/progress'
 import './Blinky.css'
 
 /** Pixels per art unit. The art is drawn in head units: head center at 0,0, radius 25, surface 27 below. */
@@ -68,8 +69,15 @@ function TinyBook({ open }: { open: boolean }) {
 }
 
 function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
+  const lenses = useId()
   return (
     <>
+      <defs>
+        <clipPath id={lenses}>
+          <circle cx={-13} cy={-2} r={9.5} />
+          <circle cx={13} cy={-2} r={9.5} />
+        </clipPath>
+      </defs>
       <g transform={flip ? 'scale(-1 1)' : undefined} stroke={LINE} strokeWidth={3}>
         {SEGS.map((s, i) => (
           <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
@@ -98,7 +106,35 @@ function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
                 <path d="M-16 0 Q-12 3 -8 0 M8 0 Q12 3 16 0" fill="none" strokeWidth={2.2} strokeLinecap="round" />
                 <ellipse cx={0} cy={13} rx={4} ry={5} fill={LINE} stroke="none" />
               </g>
-              <circle cx={-11} cy={25} r={4.5} fill={LIGHT} />
+              {/* Surprise props: hidden until a surprise plays (see SURPRISES). */}
+              <circle className="blinky__fog" cx={-13} cy={-2} r={9.5} fill="#fff" stroke="none" />
+              <g clipPath={`url(#${lenses})`}>
+                <rect className="blinky__gleam" x={-29} y={-16} width={5} height={30} fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(23 -13)">
+                <path
+                  className="blinky__sparkle"
+                  d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5 Z"
+                  fill="#e9b44c"
+                  strokeWidth={1}
+                />
+              </g>
+              <g transform="translate(-37 -37) scale(1.5)">
+                <g className="blinky__ladybug" strokeWidth={1.2}>
+                  <ellipse className="blinky__wings" cx={0} cy={-3} rx={6} ry={2.5} fill="#fff" fillOpacity={0.8} stroke="none" />
+                  <circle cx={0} cy={0} r={4} fill="#e0594a" />
+                  <circle cx={-3.5} cy={0} r={2} fill={LINE} stroke="none" />
+                  <path d="M0 -4 V4" strokeWidth={1} />
+                  <circle cx={1.6} cy={-1.6} r={0.9} fill={LINE} stroke="none" />
+                  <circle cx={1.8} cy={1.8} r={0.9} fill={LINE} stroke="none" />
+                </g>
+              </g>
+              <g className="blinky__dust" fill="#c9ccd1" stroke="none">
+                <circle cx={-52} cy={-6} r={4} />
+                <circle cx={-46} cy={-12} r={3} />
+                <circle cx={-58} cy={-13} r={2.5} />
+              </g>
+              <circle className="blinky__nub-l" cx={-11} cy={25} r={4.5} fill={LIGHT} />
               <circle cx={9} cy={26} r={4.5} fill={LIGHT} />
             </g>
           </g>
@@ -254,6 +290,71 @@ export function BlinkyBoop({ out }: { out: boolean }) {
   )
 }
 
+type Surprise = 'ladybug' | 'polish' | 'sneeze' | 'glint'
+/** Each surprise's length; a slow wink follows. The golden glint is the rare one. */
+const SURPRISES: { name: Surprise; ms: number; weight: number }[] = [
+  { name: 'ladybug', ms: 4000, weight: 3 },
+  { name: 'polish', ms: 3500, weight: 3 },
+  { name: 'sneeze', ms: 3000, weight: 3 },
+  { name: 'glint', ms: 1600, weight: 1 },
+]
+const SURPRISED = 'wink.blinky.surprised'
+
+function surprisedToday() {
+  try {
+    return localStorage.getItem(SURPRISED) === localDay(new Date())
+  } catch {
+    return false
+  }
+}
+
+function pickSurprise(): (typeof SURPRISES)[number] {
+  let r = Math.random() * SURPRISES.reduce((t, s) => t + s.weight, 0)
+  return SURPRISES.find((s) => (r -= s.weight) < 0) ?? SURPRISES[0]
+}
+
+/**
+ * About once a day, while Blinky sits idle and in view, a little surprise: a ladybug visits, he polishes
+ * his glasses, he sneezes, or (rarely) his glasses glint. Full motion only.
+ */
+function useSurprise(svg: RefObject<SVGSVGElement | null>, idle: boolean) {
+  const pref = useMotionPref()
+  const [now, setNow] = useState<Surprise | 'wink' | null>(null)
+  const still = useRef(idle)
+  useEffect(() => {
+    still.current = idle
+  }, [idle])
+  useEffect(() => {
+    if (pref !== 'full' || surprisedToday()) return
+    let t = 0
+    const attempt = () => {
+      const el = svg.current
+      const r = el?.getBoundingClientRect()
+      const seen =
+        !!el && !!r && r.bottom > 0 && r.top < innerHeight && (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true)
+      if (!still.current || !seen) {
+        t = window.setTimeout(attempt, 15_000)
+        return
+      }
+      if (surprisedToday()) return
+      try {
+        localStorage.setItem(SURPRISED, localDay(new Date()))
+      } catch {
+        /* storage blocked: he may surprise more than once today */
+      }
+      const pick = pickSurprise()
+      setNow(pick.name)
+      t = window.setTimeout(() => {
+        setNow('wink')
+        t = window.setTimeout(() => setNow(null), 800)
+      }, pick.ms)
+    }
+    t = window.setTimeout(attempt, 8_000 + Math.random() * 12_000)
+    return () => clearTimeout(t)
+  }, [pref, svg])
+  return now
+}
+
 /**
  * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
  * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there,
@@ -282,6 +383,7 @@ export function Blinky({
   const [flip, setFlip] = useState(face === 1)
   const [moving, setMoving] = useState(false)
   const doze = useDoze()
+  const surprise = useSurprise(svg, !moving && doze === 'awake')
   const cutShort = useRef(false)
   const settled = useRef(onSettle)
   useLayoutEffect(() => {
@@ -377,7 +479,7 @@ export function Blinky({
   return (
     <svg
       ref={svg}
-      className={`blinky${moving ? ' blinky--moving' : ''}${doze === 'awake' ? '' : ` blinky--${doze}`}`}
+      className={`blinky${moving ? ' blinky--moving' : ''}${doze === 'awake' ? '' : ` blinky--${doze}`}${surprise ? ` blinky--s-${surprise}` : ''}`}
       viewBox="-35 -48 115 75"
       width={115 * S}
       height={75 * S}

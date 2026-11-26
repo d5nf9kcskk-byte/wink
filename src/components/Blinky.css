@@ -429,3 +429,153 @@
   33% { transform: translate(3px, 2px); }
   50% { transform: translate(0, -5px); }
 }
+
+/* ---- Random surprises (about once a day, idle, Full motion only) ---- */
+.blinky__fog,
+.blinky__gleam,
+.blinky__sparkle,
+.blinky__ladybug,
+.blinky__dust {
+  opacity: 0;
+}
+
+.blinky__sparkle,
+.blinky__ladybug,
+.blinky__nub-l,
+.blinky__wings {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The slow wink that ends every surprise. */
+:root[data-motion='full'] .blinky--s-wink .blinky__eye--wink {
+  animation: blinky-slow-wink 0.8s linear;
+}
+
+/* Surprises take the eyes over from the idle wink. */
+:root[data-motion='full'] :is(.blinky--s-polish, .blinky--s-glint) .blinky__eye--wink {
+  animation: none;
+}
+
+/* Ladybug: flutters in, lands on the left antenna curl (it bobs), Blinky looks up cross-eyed, it flies off. */
+.blinky--s-ladybug .blinky__ladybug { animation: blinky-ladybug 4s var(--ease-in-out) forwards; }
+.blinky--s-ladybug .blinky__wings { animation: blinky-wings 0.12s linear infinite alternate; }
+.blinky--s-ladybug .blinky__ant { animation: blinky-ant-bob 4s var(--ease-in-out); }
+:root[data-motion='full'] .blinky--s-ladybug .blinky__eye { animation: blinky-cross-l 4s var(--ease-in-out); }
+:root[data-motion='full'] .blinky--s-ladybug .blinky__eye:not(.blinky__eye--wink) { animation-name: blinky-cross-r; }
+
+@keyframes blinky-ladybug {
+  0% { opacity: 0; transform: translate(-60px, 14px); }
+  6% { opacity: 1; }
+  18% { transform: translate(-30px, -10px); }
+  30%, 72% { opacity: 1; transform: translate(0, 0); }
+  92% { opacity: 1; transform: translate(40px, -30px); }
+  100% { opacity: 0; transform: translate(55px, -40px); }
+}
+
+@keyframes blinky-wings {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.2); }
+}
+
+@keyframes blinky-ant-bob {
+  0%, 28%, 52%, 100% { transform: none; }
+  34% { transform: rotate(-6deg) translateY(2px); }
+  42% { transform: rotate(3deg); }
+}
+
+@keyframes blinky-cross-l {
+  0%, 30%, 78%, 100% { translate: 0 0; }
+  38%, 70% { translate: 3px -3px; }
+}
+
+@keyframes blinky-cross-r {
+  0%, 30%, 78%, 100% { translate: 0 0; }
+  38%, 70% { translate: -4px -3px; }
+}
+
+/* Glasses polish: a huff, the left lens fogs, a nub circles it clear, a gleam sweeps across. */
+.blinky--s-polish .blinky__head { animation: blinky-huff 3.5s var(--ease-in-out); }
+.blinky--s-polish .blinky__fog { animation: blinky-fog 3.5s var(--ease-in-out); }
+.blinky--s-polish .blinky__nub-l { animation: blinky-polish 3.5s var(--ease-in-out); }
+.blinky--s-polish .blinky__gleam { animation: blinky-gleam 3.5s var(--ease-in-out); }
+
+@keyframes blinky-huff {
+  0%, 16%, 100% { transform: none; }
+  8% { transform: scale(1.05); }
+}
+
+@keyframes blinky-fog {
+  0%, 10% { opacity: 0; }
+  18%, 32% { opacity: 0.9; }
+  70%, 100% { opacity: 0; }
+}
+
+@keyframes blinky-polish {
+  0%, 18%, 78%, 100% { transform: none; }
+  26% { transform: translate(5px, -27px); }
+  32% { transform: translate(-2px, -20px); }
+  38% { transform: translate(-9px, -27px); }
+  44% { transform: translate(-2px, -34px); }
+  50% { transform: translate(5px, -27px); }
+  56% { transform: translate(-2px, -20px); }
+  62% { transform: translate(-9px, -27px); }
+  68% { transform: translate(-2px, -34px); }
+}
+
+@keyframes blinky-gleam {
+  0%, 72% { opacity: 0; transform: translateX(0) skewX(-20deg); }
+  76% { opacity: 0.9; }
+  92% { opacity: 0.9; transform: translateX(26px) skewX(-20deg); }
+  100% { opacity: 0; transform: translateX(30px) skewX(-20deg); }
+}
+
+/* Dusty sneeze: dust drifts over, he rears back slowly eyes squeezing, snaps forward, the dust bursts, a ripple runs down. */
+.blinky--s-sneeze .blinky__dust { animation: blinky-dust 3s var(--ease-out); }
+.blinky--s-sneeze .blinky__head { animation: blinky-sneeze 3s var(--ease-in-out); }
+:root[data-motion='full'] .blinky--s-sneeze .blinky__eye { animation: blinky-squeeze-eyes 3s var(--ease-in-out); }
+.blinky--s-sneeze [data-w] > .blinky__wave {
+  animation: blinky-ripple 0.55s ease-in-out;
+  animation-delay: calc(1.9s + var(--i) * 0.1s);
+}
+
+@keyframes blinky-dust {
+  0% { opacity: 0; transform: translate(-14px, 4px); }
+  15% { opacity: 0.9; }
+  55% { opacity: 0.9; transform: translate(14px, 2px); }
+  63% { opacity: 0.9; transform: translate(14px, 2px) scale(1); }
+  80% { opacity: 0; transform: translate(-30px, -10px) scale(2); }
+  100% { opacity: 0; }
+}
+
+@keyframes blinky-sneeze {
+  0%, 25%, 100% { transform: none; }
+  58% { transform: translate(5px, -4px) rotate(12deg); }
+  63% { transform: translate(-6px, 3px) rotate(-9deg); }
+  72% { transform: translate(-2px, 1px) rotate(-3deg); }
+  85% { transform: rotate(-4deg); }
+}
+
+@keyframes blinky-squeeze-eyes {
+  0%, 30%, 75%, 100% { transform: scaleY(1); }
+  50%, 62% { transform: scaleY(0.25); }
+  65%, 70% { transform: scaleY(0.12); }
+}
+
+/* Golden glint: a warm gleam across both lenses and a small turning sparkle. */
+.blinky--s-glint .blinky__gleam { animation: blinky-glint 1.6s var(--ease-in-out); fill: #f7e4a4; }
+.blinky--s-glint .blinky__sparkle { animation: blinky-sparkle 1.6s var(--ease-in-out); }
+
+@keyframes blinky-glint {
+  0% { opacity: 0; transform: translateX(0) skewX(-20deg); }
+  15% { opacity: 1; }
+  70% { opacity: 1; transform: translateX(52px) skewX(-20deg); }
+  100% { opacity: 0; transform: translateX(56px) skewX(-20deg); }
+}
+
+@keyframes blinky-sparkle {
+  0%, 30% { opacity: 0; transform: scale(0.4) rotate(0); }
+  50% { opacity: 1; transform: scale(1.2) rotate(60deg); }
+  80% { opacity: 1; transform: scale(1) rotate(120deg); }
+  100% { opacity: 0; transform: scale(0.6) rotate(160deg); }
+}
