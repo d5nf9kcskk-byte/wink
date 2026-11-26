@@ -183,6 +183,19 @@
   gap: var(--s-2);
 }
 
+/* Blinky reads in the corner, resting on the Stop band's top edge, well clear of the timer. */
+.session__blinky {
+  position: relative;
+  flex: none;
+  height: 0;
+}
+
+.session__blinky > svg {
+  position: absolute;
+  right: var(--s-4);
+  bottom: 0;
+}
+
 .session .session__stop {
   flex: none;
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -253,13 +266,14 @@
   animation: session-rise var(--dur-2) var(--ease-out) calc(var(--dur-1) / 2) backwards;
 }
 
+.session--enter .session__blinky,
 .session--enter .session__clock .session__fact,
 .session--enter .session__checkins,
 .session--enter .session__discard {
   animation: session-rise var(--dur-2) var(--ease-out) var(--dur-1) backwards;
 }
 
-:root:not([data-motion='full']) .session--enter :is(.session__top, .session__stop, .session__timer, .session__clock .session__fact, .session__checkins, .session__discard) {
+:root:not([data-motion='full']) .session--enter :is(.session__blinky, .session__top, .session__stop, .session__timer, .session__clock .session__fact, .session__checkins, .session__discard) {
   animation-name: session-fade;
   animation-delay: 0s;
 }

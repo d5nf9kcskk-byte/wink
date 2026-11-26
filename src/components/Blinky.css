@@ -1,0 +1,334 @@
+.blinky {
+  position: absolute;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Stretches, curls and props may reach past the drawing box. */
+.blinky-still {
+  overflow: visible;
+}
+
+.blinky__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Idle: a slow wave runs from head to tail. Paused while crawling; off unless motion is Full. */
+:root[data-motion='full'] .blinky__wave {
+  animation: blinky-wave 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.22s);
+}
+
+:root[data-motion='full'] .blinky--moving .blinky__wave {
+  animation-play-state: paused;
+}
+
+@keyframes blinky-wave {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* The signature slow wink: closes 0.2s, holds 0.25s, opens 0.28s, once every 8s. */
+:root[data-motion='full'] .blinky__eye--wink {
+  animation: blinky-wink 8s linear infinite;
+}
+
+@keyframes blinky-wink {
+  0%, 87% { transform: scaleY(1); animation-timing-function: ease-in; }
+  89.5% { transform: scaleY(0.12); }
+  92.6% { transform: scaleY(0.12); animation-timing-function: ease-out; }
+  96.1%, 100% { transform: scaleY(1); }
+}
+
+/* A breeze (pages turning past): the antennae flutter. */
+.blinky__ant {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+:root[data-motion='full'] .blinky--breeze .blinky__ant {
+  animation: blinky-flutter 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes blinky-flutter {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(6deg); }
+}
+
+/* Dozing: eyes shut, head drooped toward the surface, slow sleepy breaths, z's drifting up. */
+.blinky__head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.6s var(--ease-in-out);
+}
+
+.blinky--dozing .blinky__head {
+  transform: rotate(-7deg) translateY(2px);
+}
+
+.blinky--dozing .blinky__eye {
+  transform: scaleY(0.12);
+}
+
+:root[data-motion] .blinky--dozing .blinky__eye {
+  animation: none;
+}
+
+:root[data-motion='full'] .blinky--dozing .blinky__wave {
+  animation-duration: 4.2s;
+}
+
+.blinky__zs text {
+  opacity: 0;
+}
+
+.blinky--dozing .blinky__zs text {
+  opacity: 0.75;
+}
+
+:root[data-motion='full'] .blinky--dozing .blinky__zs text {
+  opacity: 0;
+  animation: blinky-z 3.6s ease-out infinite;
+  animation-delay: calc(var(--i) * 1.2s);
+}
+
+@keyframes blinky-z {
+  0% { opacity: 0; transform: translate(0, 4px); }
+  20% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(6px, -30px); }
+}
+
+/* Waking: the head pops up, both eyes open wide, then a big slow wink. */
+:root[data-motion='full'] .blinky--waking .blinky__head {
+  animation: blinky-perk 0.5s var(--ease-out);
+}
+
+:root[data-motion='full'] .blinky--waking .blinky__eye {
+  animation: blinky-open 0.4s var(--ease-out);
+}
+
+:root[data-motion='full'] .blinky--waking .blinky__eye--wink {
+  animation: blinky-big-wink 1.3s linear;
+}
+
+@keyframes blinky-perk {
+  0% { transform: rotate(-7deg) translateY(2px); }
+  60% { transform: translateY(-4px) scale(1.05); }
+  100% { transform: none; }
+}
+
+@keyframes blinky-open {
+  0% { transform: scaleY(0.12); }
+  60% { transform: scaleY(1.3); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes blinky-big-wink {
+  0% { transform: scaleY(0.12); }
+  15% { transform: scaleY(1.3); animation-timing-function: ease-in; }
+  30% { transform: scaleY(1); animation-timing-function: ease-in; }
+  45% { transform: scaleY(0.1); }
+  65% { transform: scaleY(0.1); animation-timing-function: ease-out; }
+  88%, 100% { transform: scaleY(1); }
+}
+
+/* Reading on the timer page. Eyes drift down to the book; the regular idle wink waits for the 3-minute look up. */
+.blinky__yawn {
+  opacity: 0;
+}
+
+.blinky--reader .blinky__eye {
+  translate: -3px 2px;
+  transition: translate 0.4s var(--ease-in-out);
+}
+
+.blinky--reader .blinky__book {
+  transition: opacity 0.5s var(--ease-in-out);
+}
+
+:root[data-motion] .blinky--reader .blinky__eye--wink {
+  animation: none;
+}
+
+/* The right page turns over the spine every so often. */
+.blinky__turn {
+  transform-origin: 40px 0;
+}
+
+:root[data-motion='full'] .blinky__turn {
+  animation: blinky-turn 9s var(--ease-in-out) infinite;
+}
+
+@keyframes blinky-turn {
+  0%, 80% { transform: scaleX(1); }
+  90%, 100% { transform: scaleX(-1); }
+}
+
+/* Look up from the book and give the slow wink. */
+.blinky--look .blinky__eye {
+  translate: 0 0;
+}
+
+:root[data-motion='full'] .blinky--look .blinky__head {
+  animation: blinky-look 1.8s var(--ease-in-out);
+}
+
+:root[data-motion='full'] .blinky--look .blinky__eye--wink {
+  animation: blinky-slow-wink 0.8s linear 0.4s;
+}
+
+/* After the bookmark is in, just before the Save sheet rises. */
+:root[data-motion='full'] .blinky--stopped .blinky__eye--wink {
+  animation: blinky-slow-wink 0.6s linear 0.45s;
+}
+
+@keyframes blinky-look {
+  0%, 100% { transform: none; }
+  25%, 75% { transform: rotate(8deg) translateY(-2px); }
+}
+
+@keyframes blinky-slow-wink {
+  0% { transform: scaleY(1); animation-timing-function: ease-in; }
+  25% { transform: scaleY(0.12); }
+  56% { transform: scaleY(0.12); animation-timing-function: ease-out; }
+  91%, 100% { transform: scaleY(1); }
+}
+
+/* Long reads: set the book down, stretch out tail first, and yawn. */
+.blinky--yawn .blinky__book,
+.blinky--yawn .blinky__eye,
+.blinky--yawn .blinky__smile {
+  opacity: 0;
+}
+
+.blinky--yawn .blinky__yawn {
+  opacity: 1;
+}
+
+.blinky--reader [data-w] {
+  transition: transform 0.8s var(--ease-in-out);
+}
+
+.blinky--yawn [data-w] {
+  transform: translateX(calc(var(--w) * 12px));
+}
+
+:root[data-motion='full'] .blinky--yawn .blinky__yawn ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blinky-yawn 3.4s var(--ease-in-out);
+}
+
+@keyframes blinky-yawn {
+  0%, 100% { transform: scale(1, 0.3); }
+  30%, 70% { transform: scale(1, 1); }
+}
+
+/* Stop: the book is closed and the bookmark slides down into it, tassel out; then a wink. */
+.blinky--stopped .blinky__eye {
+  translate: 0 0;
+}
+
+:root[data-motion='full'] .blinky__bookmark {
+  animation: blinky-bookmark 0.6s var(--ease-out) 0.1s backwards;
+}
+
+@keyframes blinky-bookmark {
+  from { transform: translateY(-16px); }
+}
+
+/* Save sheet: lying on the button's top edge, the back half draped down its front, head turned toward the page field. */
+.blinky--hug [data-w='0.5'] { transform: translate(-6px, 10px); }
+.blinky--hug [data-w='0.75'] { transform: translate(-11px, 19px); }
+.blinky--hug [data-w='1'] { transform: translate(-15px, 27px); }
+
+.blinky--hug .blinky__head {
+  transform: rotate(-8deg);
+}
+
+.blinky--hug .blinky__eye {
+  translate: -2px 1px;
+}
+
+:root[data-motion='full'] .blinky--nod-0 .blinky__head { animation: blinky-nod-a 0.45s var(--ease-in-out); }
+:root[data-motion='full'] .blinky--nod-1 .blinky__head { animation: blinky-nod-b 0.45s var(--ease-in-out); }
+
+/* Two names for one nod, so each page change restarts it. */
+@keyframes blinky-nod-a {
+  0%, 100% { transform: rotate(-8deg); }
+  45% { transform: rotate(-8deg) translateY(4px); }
+}
+
+@keyframes blinky-nod-b {
+  0%, 100% { transform: rotate(-8deg); }
+  45% { transform: rotate(-8deg) translateY(4px); }
+}
+
+/* The squeeze is the press: the body hugs in, the head dips, sparks fly. */
+.blinky--hug [data-w] > .blinky__wave {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+:root[data-motion='full'] .blinky--press [data-w] > .blinky__wave {
+  animation: blinky-squeeze 0.38s var(--ease-in-out);
+}
+
+:root[data-motion='full'] .blinky--press .blinky__head {
+  animation: blinky-dip 0.38s var(--ease-in-out);
+}
+
+@keyframes blinky-squeeze {
+  50% { transform: scale(0.9, 1.1); }
+}
+
+@keyframes blinky-dip {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(-8deg) translateY(4px); }
+}
+
+.blinky__sparks {
+  stroke: var(--band-accent, #6f5cbc);
+  opacity: 0;
+}
+
+:root[data-motion='full'] .blinky--press .blinky__sparks {
+  animation: blinky-sparks 0.5s var(--ease-out) 0.15s;
+}
+
+@keyframes blinky-sparks {
+  0% { opacity: 0; transform: scale(0.7); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+.blinky__sparks {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+/* Saved: a happy ripple rolls from head to tail, the head sways, and a wink. */
+:root[data-motion='full'] .blinky--saved [data-w] > .blinky__wave {
+  animation: blinky-ripple 0.75s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+:root[data-motion='full'] .blinky--saved .blinky__head {
+  animation: blinky-sway 1.5s ease-in-out infinite;
+}
+
+:root[data-motion='full'] .blinky--saved .blinky__eye--wink {
+  animation: blinky-slow-wink 0.8s linear 0.35s;
+}
+
+@keyframes blinky-ripple {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-6px); }
+}
+
+@keyframes blinky-sway {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(6deg) translateY(-2px); }
+}

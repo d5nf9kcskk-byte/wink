@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { Blinky } from './Blinky'
 import { genreVars } from '../lib/genres'
 import type { ShelfItem } from '../lib/types'
 import './SpineStrip.css'
@@ -13,9 +15,33 @@ type SpineStripProps = {
   onAdd: () => void
 }
 
+/** Middle of the chosen spine, px from the strip's left edge, kept current as spines resize. */
+function useHeroCenter(heroId: string | null) {
+  const list = useRef<HTMLUListElement>(null)
+  const [center, setCenter] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const ul = list.current
+    if (!ul) return
+    const measure = () => {
+      const li = (ul.querySelector('[aria-pressed="true"]') ?? ul.querySelector('.spine-strip__spine'))?.parentElement
+      // No closer to the strip's start than his antenna curls reach, or the strip's edge clips them.
+      if (li) setCenter(Math.max(32, li.offsetLeft + li.offsetWidth / 2))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ul.querySelectorAll('li').forEach((li) => ro.observe(li))
+    return () => ro.disconnect()
+  }, [heroId])
+  return [list, center] as const
+}
+
 export function SpineStrip({ books, heroId, onPick, onAdd }: SpineStripProps) {
+  const [list, center] = useHeroCenter(heroId)
   return (
-    <ul className="spine-strip" aria-label="Books you're reading">
+    <ul ref={list} className="spine-strip" aria-label="Books you're reading">
+      <li className="spine-strip__blinky" aria-hidden="true">
+        <Blinky center={center} />
+      </li>
       {books.map((b, i) => (
         <li key={b.id}>
           <button

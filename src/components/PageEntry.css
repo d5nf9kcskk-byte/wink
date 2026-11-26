@@ -88,6 +88,33 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
+  /* Headroom for Blinky on the Save button, so he never sits over the page steppers. */
+  margin-top: var(--s-3);
+}
+
+.pageentry__save {
+  position: relative;
+}
+
+.pageentry__save > .blinky-still {
+  position: absolute;
+  right: var(--s-6);
+  bottom: 100%;
+  pointer-events: none;
+}
+
+.pageentry__save-band {
+  transition: transform var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+
+.pageentry__save-band--press,
+.pageentry__save-band--saved {
+  background: var(--band-pattern, none), var(--band-deep, var(--g-unclassified-deep));
+  color: var(--band-deep-on, var(--g-unclassified-deep-on));
+}
+
+.pageentry__save-band--press {
+  transform: scale(0.97);
 }
 
 .pageentry__alt {

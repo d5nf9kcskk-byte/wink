@@ -149,3 +149,17 @@
   background: var(--paper);
   opacity: 0;
 }
+
+/* Blinky rests on the title page's bottom edge by the fore-edge: under the cover, over the leaves turning past. */
+.opening__blinky {
+  position: absolute;
+  right: var(--s-4);
+  bottom: var(--s-1);
+  line-height: 0;
+  transform-origin: 50% 100%;
+}
+
+.opening__book .opening__blinky {
+  opacity: 0;
+  translate: 0 0 2.25px;
+}

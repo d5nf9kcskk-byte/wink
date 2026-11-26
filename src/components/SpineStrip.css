@@ -5,6 +5,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* Headroom for Blinky, who rests on the chosen spine's top edge. */
+  position: relative;
+  padding-top: 37.5px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -80,4 +83,16 @@
 
 .spine-strip__spine--add .spine-strip__title {
   height: auto;
+}
+
+.spine-strip > .spine-strip__blinky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  scroll-snap-align: none;
+}
+
+/* The book is opening: Blinky has gone inside it, so the strip's Blinky steps out of view. */
+.home:has(.cover--opening) .spine-strip .blinky {
+  visibility: hidden;
 }

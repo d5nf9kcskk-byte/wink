@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Band } from './Band'
+import { BlinkyHug } from './Blinky'
 import { Sheet } from './Sheet'
+import { useMotionPref } from '../lib/motion'
 import type { ShelfItem } from '../lib/types'
 import './PageEntry.css'
 
@@ -12,6 +14,7 @@ const toMinutes = ({ h, m }: Hm) =>
   (h.trim() || m.trim()) && /^\d*$/.test(h.trim()) && /^\d*$/.test(m.trim()) ? Number(h || 0) * 60 + Number(m || 0) : null
 const toHm = (min: number): Hm => ({ h: String(Math.floor(min / 60)), m: String(min % 60) })
 const hmText = (min: number) => `${Math.floor(min / 60)} h ${min % 60} min`
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const selectAll = (e: FocusEvent<HTMLInputElement>) => e.currentTarget.select()
 
 /** Hours + minutes fields under one legend. Values stay raw strings so partly typed input survives. */
@@ -77,6 +80,15 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
   const [stepped, setStepped] = useState('')
   const [wasOpen, setWasOpen] = useState(open)
   const busy = useRef(false)
+  const pref = useMotionPref()
+  // At Full, Blinky's squeeze presses Save, then a happy ripple while the pages read count up; only then does it save.
+  const [phase, setPhase] = useState<'idle' | 'press' | 'saved'>('idle')
+  const [gained, setGained] = useState(0)
+  const [nods, setNods] = useState(0)
+  const live = useRef(open)
+  useEffect(() => {
+    live.current = open
+  }, [open])
   const inputRef = useRef<HTMLInputElement>(null)
   const id = useId()
 
@@ -87,6 +99,8 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
       setTime(toHm(start))
       setError(null)
       setStepped('')
+      setPhase('idle')
+      setNods(0)
     }
   }
 
@@ -98,6 +112,7 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
   function step(delta: number) {
     const next = Math.min(book.length, Math.max(0, (toInt(page) ?? start) + delta))
     setPage(String(next))
+    setNods((n) => n + 1)
     setStepped(`Page ${next}`)
     setError(null)
   }
@@ -121,10 +136,31 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
       return
     }
     busy.current = true
+    if (pref === 'full') {
+      setPhase('press')
+      await wait(380)
+      setPhase('saved')
+      const to = audio ? 0 : Math.max(0, v - start)
+      const t0 = performance.now()
+      const count = () => {
+        const k = Math.min(1, (performance.now() - t0) / 900)
+        setGained(Math.round(to * (1 - (1 - k) ** 3)))
+        if (k < 1) requestAnimationFrame(count)
+      }
+      count()
+      await wait(1500)
+      // Closed mid-celebration: nothing is saved.
+      if (!live.current) {
+        busy.current = false
+        setPhase('idle')
+        return
+      }
+    }
     try {
       await onSave(v)
     } catch {
       busy.current = false
+      setPhase('idle')
       setError('We couldn’t save this session. Please try again.')
     }
   }
@@ -176,6 +212,7 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
                 value={page}
                 onChange={(e) => {
                   setPage(e.target.value)
+                  setNods((n) => n + 1)
                   setError(null)
                 }}
                 onFocus={selectAll}
@@ -206,9 +243,16 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
           </p>
         )}
         <div className="pageentry__actions">
-          <Band type="submit" genre={book.genre}>
-            Save session
-          </Band>
+          <div className="pageentry__save">
+            <Band type="submit" genre={book.genre} className={`pageentry__save-band pageentry__save-band--${phase}`}>
+              {phase === 'saved'
+                ? gained > 0
+                  ? `Saved · ${gained} ${gained === 1 ? 'page' : 'pages'}`
+                  : 'Saved'
+                : 'Save session'}
+            </Band>
+            <BlinkyHug nods={nods} phase={phase} />
+          </div>
           <button type="button" className="pageentry__alt" onClick={onFinished}>
             I finished the book
           </button>

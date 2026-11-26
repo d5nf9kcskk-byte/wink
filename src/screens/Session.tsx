@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ChevronLeft, Square } from 'lucide-react'
 import { Band } from '../components/Band'
+import { BlinkyReader } from '../components/Blinky'
 import { PageEntry } from '../components/PageEntry'
 import { RollingNumber } from '../components/RollingNumber'
 import { Sheet } from '../components/Sheet'
 import { WinkMark } from '../components/WinkMark'
 import { useWink } from '../data/store'
 import { genreVars } from '../lib/genres'
+import { useMotionPref } from '../lib/motion'
 import { useRoute } from '../lib/route'
 import type { ReadingSession, ShelfItem } from '../lib/types'
 import { FinishFlow } from './Finish'
@@ -17,6 +19,8 @@ const HOUR = 60 * MINUTE
 const CHECK_IN_EVERY = 3 * HOUR
 
 const JUST_STOPPED = 'wink.justStopped'
+/** At Full, the Save sheet waits while Blinky closes his book and slides the bookmark in. */
+const BOOKMARK_MS = 1000
 
 // Outlives the screen, so coming back to a running timer doesn't replay the arrival.
 let arrived: string | null = null
@@ -59,7 +63,15 @@ function OpenBook({ session, book }: { session: ReadingSession; book: ShelfItem 
   const [, go] = useRoute()
   const start = Date.parse(session.startedAt)
   const [now, setNow] = useState(Date.now)
-  const [stop, setStop] = useState<{ at: string; finishing: boolean } | null>(null)
+  const pref = useMotionPref()
+  // marked: Blinky's bookmark is in, so the Save sheet can come up.
+  const [stop, setStop] = useState<{ at: string; finishing: boolean; marked: boolean } | null>(null)
+  const waiting = stop !== null && !stop.marked
+  useEffect(() => {
+    if (!waiting) return
+    const t = setTimeout(() => setStop((s) => s && { ...s, marked: true }), BOOKMARK_MS)
+    return () => clearTimeout(t)
+  }, [waiting])
   // Highest check-in mark answered; OpenBook is keyed by session id, so this is per session.
   const [answered, setAnswered] = useState(0)
   const [confirming, setConfirming] = useState(false)
@@ -237,7 +249,11 @@ function OpenBook({ session, book }: { session: ReadingSession; book: ShelfItem 
         </div>
       </div>
 
-      <Band size="hero" genre={book.genre} className="session__stop" onClick={() => setStop({ at: new Date().toISOString(), finishing: false })}>
+      <div className="session__blinky">
+        <BlinkyReader secs={secs} stopped={stop !== null} />
+      </div>
+
+      <Band size="hero" genre={book.genre} className="session__stop" onClick={() => setStop((s) => s ?? { at: new Date().toISOString(), finishing: false, marked: pref !== 'full' })}>
         <Square size={22} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
         Stop
       </Band>
@@ -247,7 +263,7 @@ function OpenBook({ session, book }: { session: ReadingSession; book: ShelfItem 
       </p>
 
       <PageEntry
-        open={!!stop && !stop.finishing}
+        open={!!stop && stop.marked && !stop.finishing}
         onClose={() => setStop(null)}
         book={book}
         start={session.startPosition}
@@ -274,7 +290,7 @@ function OpenBook({ session, book }: { session: ReadingSession; book: ShelfItem 
         }}
         onStoppedAt={(at) => {
           setAnswered(mark)
-          setStop({ at, finishing: false })
+          setStop({ at, finishing: false, marked: true })
         }}
       />
     </div>

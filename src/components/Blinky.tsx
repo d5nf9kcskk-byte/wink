@@ -1,0 +1,295 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useMotionPref } from '../lib/motion'
+import './Blinky.css'
+
+/** Pixels per art unit. The art is drawn in head units: head center at 0,0, radius 25, surface 27 below. */
+const S = 0.5
+/** Head center to body center, in px. */
+const HALF = 25 * S
+const STRIDE_PX = 14
+const STRIDE_MS = 340
+/** With nothing touched for this long, Blinky dozes off. */
+const DOZE_MS = 30_000
+const WAKE_MS = 1300
+const LINE = '#1f1d24'
+const LIGHT = '#a9d29c'
+const DARK = '#8fbf86'
+const CORAL = '#d9785f'
+
+// Tail first so the head draws on top. w: 0 at the head, 1 at the tail.
+const SEGS = [
+  { x: 65, y: 21, r: 10, fill: DARK, w: 1 },
+  { x: 52, y: 18, r: 12, fill: LIGHT, w: 0.75 },
+  { x: 37, y: 15, r: 14, fill: DARK, w: 0.5 },
+  { x: 20, y: 12, r: 15, fill: LIGHT, w: 0.25 },
+]
+
+const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
+
+/** How far (px) the part at weight w has moved through a stride at progress t. */
+function forward(w: number, t: number, stride: number) {
+  return t < 0.5 ? stride * w * ease(t * 2) : stride * (w + (1 - w) * ease(t * 2 - 1))
+}
+
+/** Blinky's own tiny Wink paperback, held at the chin. Open: a picture inside and a page that turns. Closed: the cover, with a bookmark sliding in. */
+function TinyBook({ open }: { open: boolean }) {
+  const lines = <path d="M44 120 h22 M44 125 h22 M44 130 h22 M44 135 h15" stroke="#c9ccd1" strokeWidth={1.5} />
+  return open ? (
+    <g className="blinky__book" transform="rotate(8 -22 27) translate(-70 4.5) scale(0.75) translate(-8 -112)">
+      <rect x={8} y={112} width={64} height={30} rx={2} fill="#8fc2e3" stroke={LINE} strokeWidth={2.5} />
+      <rect x={11} y={114.5} width={28.5} height={25} fill="#fff" stroke={LINE} strokeWidth={1.5} />
+      <rect x={40.5} y={114.5} width={28.5} height={25} fill="#fff" stroke={LINE} strokeWidth={1.5} />
+      <circle cx={30} cy={121} r={3.5} fill="#f7e4a4" stroke={LINE} strokeWidth={1} />
+      <path d="M12 137 Q19 127 26 133 Q32 128 39 135 L39 139 L12 139 Z" fill="#bfe0cb" stroke={LINE} strokeWidth={1} />
+      {lines}
+      <g className="blinky__turn">
+        <rect x={40.5} y={114.5} width={28.5} height={25} fill="#fbf7ee" stroke={LINE} strokeWidth={1.5} />
+        {lines}
+      </g>
+    </g>
+  ) : (
+    <g className="blinky__book" transform="translate(-58 3) scale(0.8) translate(-24 -112)">
+      <g className="blinky__bookmark">
+        <path d="M36.5 100 L43.5 100 L43.5 120 L40 116.5 L36.5 120 Z" fill={CORAL} stroke={LINE} strokeWidth={1.5} strokeLinejoin="round" />
+        <path d="M40 100 Q37.5 95 40 92" fill="none" stroke={LINE} strokeWidth={1.5} />
+        <circle cx={40} cy={91} r={2.4} fill="#f7cade" stroke={LINE} strokeWidth={1.5} />
+      </g>
+      <rect x={24} y={112} width={32} height={30} rx={2} fill="#fff" stroke="none" />
+      <path d="M24 121 V114 Q24 112 26 112 H54 Q56 112 56 114 V121 Z" fill="#8fc2e3" stroke="none" />
+      <path d="M24 133 H56 V140 Q56 142 54 142 H26 Q24 142 24 140 Z" fill="#8fc2e3" stroke="none" />
+      <path d="M31 127 h18" stroke={LINE} strokeWidth={1.5} />
+      <rect x={24} y={112} width={32} height={30} rx={2} fill="none" stroke={LINE} strokeWidth={2.5} />
+    </g>
+  )
+}
+
+function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
+  return (
+    <>
+      <g transform={flip ? 'scale(-1 1)' : undefined} stroke={LINE} strokeWidth={3}>
+        {SEGS.map((s, i) => (
+          <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
+            <g className="blinky__wave" style={{ '--i': i + 1 } as CSSProperties}>
+              <circle cx={s.x} cy={s.y} r={s.r} fill={s.fill} />
+            </g>
+          </g>
+        ))}
+        <g data-w={0}>
+          <g className="blinky__wave" style={{ '--i': 0 } as CSSProperties}>
+            <g className="blinky__head">
+              <g className="blinky__ant" fill="none" strokeWidth={4.5} strokeLinecap="round">
+                <path d="M-8 -22 Q-14 -40 -24 -42 Q-31 -42 -29 -35 Q-26 -31 -22 -35" />
+                <path d="M8 -22 Q14 -40 24 -42 Q31 -42 29 -35 Q26 -31 22 -35" />
+              </g>
+              <circle r={25} fill={LIGHT} />
+              <ellipse cx={-17} cy={13} rx={4.5} ry={3.2} fill="#f2a7a0" stroke="none" />
+              <ellipse cx={17} cy={13} rx={4.5} ry={3.2} fill="#f2a7a0" stroke="none" />
+              <circle cx={-13} cy={-2} r={10.5} fill={LIGHT} stroke={CORAL} strokeWidth={2} />
+              <circle cx={13} cy={-2} r={10.5} fill={LIGHT} stroke={CORAL} strokeWidth={2} />
+              <line x1={-2.5} y1={-3} x2={2.5} y2={-3} stroke={CORAL} strokeWidth={2} strokeLinecap="round" />
+              <circle className="blinky__eye blinky__eye--wink" cx={-12} cy={-1} r={2.8} fill={LINE} stroke="none" />
+              <circle className="blinky__eye" cx={12} cy={-1} r={2.8} fill={LINE} stroke="none" />
+              <path className="blinky__smile" d="M-6 12 Q0 17 6 12" fill="none" strokeWidth={2.5} strokeLinecap="round" />
+              <g className="blinky__yawn">
+                <path d="M-16 0 Q-12 3 -8 0 M8 0 Q12 3 16 0" fill="none" strokeWidth={2.2} strokeLinecap="round" />
+                <ellipse cx={0} cy={13} rx={4} ry={5} fill={LINE} stroke="none" />
+              </g>
+              <circle cx={-11} cy={25} r={4.5} fill={LIGHT} />
+              <circle cx={9} cy={26} r={4.5} fill={LIGHT} />
+            </g>
+          </g>
+        </g>
+        {book && <TinyBook open={book === 'open'} />}
+      </g>
+      {/* Outside the flip so the letters never read backwards; they rise over the back of the body. */}
+      <g className="blinky__zs" fill={LINE} fontFamily="var(--font)" fontWeight={700} textAnchor="middle">
+        {[14, 18, 22].map((size, i) => (
+          <text key={size} x={(flip ? -1 : 1) * (38 + i * 7)} y={-12} fontSize={size} style={{ '--i': i } as CSSProperties}>
+            z
+          </text>
+        ))}
+      </g>
+    </>
+  )
+}
+
+/** awake, then dozing once nothing has been touched for DOZE_MS; any touch or key wakes Blinky with a big wink. */
+function useDoze() {
+  const [state, setState] = useState<'awake' | 'dozing' | 'waking'>('awake')
+  useEffect(() => {
+    let doze = setTimeout(() => setState('dozing'), DOZE_MS)
+    let wake = 0
+    const stir = () => {
+      clearTimeout(doze)
+      doze = setTimeout(() => setState('dozing'), DOZE_MS)
+      setState((s) => {
+        if (s !== 'dozing') return s
+        clearTimeout(wake)
+        wake = setTimeout(() => setState('awake'), WAKE_MS)
+        return 'waking'
+      })
+    }
+    const events = ['pointerdown', 'keydown', 'scroll', 'wheel'] as const
+    events.forEach((e) => addEventListener(e, stir, { passive: true, capture: true }))
+    return () => {
+      clearTimeout(doze)
+      clearTimeout(wake)
+      events.forEach((e) => removeEventListener(e, stir, { capture: true }))
+    }
+  }, [])
+  return state
+}
+
+/** Blinky standing still, with the surface along the bottom edge. Faces left as drawn, or right with flip. */
+export function BlinkyStill({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      className="blinky-still"
+      viewBox={`${flip ? -80 : -35} -48 115 75`}
+      width={115 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={flip} />
+    </svg>
+  )
+}
+
+/**
+ * Blinky reading along with the timer, from the corner on top of the Stop band. Driven by the session's
+ * seconds: a look up and slow wink every 3 minutes, a yawn and stretch every 15 minutes after the first 30.
+ * Once stopped, the book closes and a bookmark slides in to keep the place.
+ */
+export function BlinkyReader({ secs, stopped }: { secs: number; stopped: boolean }) {
+  const mood = stopped
+    ? 'stopped'
+    : secs >= 1800 && secs % 900 < 4
+      ? 'yawn'
+      : secs >= 180 && secs % 180 < 2
+        ? 'look'
+        : 'reading'
+  return (
+    <svg
+      className={`blinky-still blinky--reader blinky--${mood}`}
+      viewBox="-76 -48 156 75"
+      width={156 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={false} book={stopped ? 'closed' : 'open'} />
+    </svg>
+  )
+}
+
+/**
+ * Blinky hugging the top edge of the Save session button, the back of the body draped down its front.
+ * A new `nods` count nods once toward the page field; `press` is the squeeze that presses the button,
+ * `saved` the happy ripple and wink.
+ */
+export function BlinkyHug({ nods, phase }: { nods: number; phase: 'idle' | 'press' | 'saved' }) {
+  const nod = nods > 0 && phase === 'idle' ? ` blinky--nod-${nods % 2}` : ''
+  return (
+    <svg
+      className={`blinky-still blinky--hug blinky--${phase}${nod}`}
+      viewBox="-35 -48 115 75"
+      width={115 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={false} />
+      <g className="blinky__sparks" fill="none" strokeWidth={3} strokeLinecap="round">
+        <path d="M-38 -6 l-12 -6 M-36 22 l-13 6 M-12 -44 l-4 -11 M28 -36 l7 -9" />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
+ * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there.
+ */
+export function Blinky({ center }: { center: number | null }) {
+  const pref = useMotionPref()
+  const svg = useRef<SVGSVGElement>(null)
+  // Head x in px, and which way the head points: -1 left (as drawn), 1 right.
+  const pos = useRef<{ head: number; facing: 1 | -1 } | null>(null)
+  const [flip, setFlip] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const doze = useDoze()
+
+  useLayoutEffect(() => {
+    const el = svg.current
+    if (center === null || !el) return
+    const place = (head: number) => {
+      el.style.left = `${head - 35 * S}px`
+    }
+    const parts = [...el.querySelectorAll<SVGGElement>('[data-w]')]
+    const cur = pos.current
+    const from = cur ? cur.head - cur.facing * HALF : center
+    if (!cur || pref !== 'full' || Math.abs(center - from) < 1) {
+      const facing = cur?.facing ?? -1
+      pos.current = { head: center + facing * HALF, facing }
+      place(pos.current.head)
+      return
+    }
+
+    // Turn on the spot (the curl-through turn comes later), then crawl head first.
+    const facing: 1 | -1 = center > from ? 1 : -1
+    const start = cur.head
+    setFlip(facing === 1)
+    const dist = Math.abs(center + facing * HALF - start)
+    const n = Math.max(1, Math.round(dist / STRIDE_PX))
+    const stride = dist / n
+    const t0 = performance.now()
+    let raf = 0
+    setMoving(true)
+
+    const reset = () => parts.forEach((p) => p.removeAttribute('transform'))
+    const frame = (now: number) => {
+      const elapsed = now - t0
+      const k = Math.floor(elapsed / STRIDE_MS)
+      if (k >= n) {
+        pos.current = { head: start + facing * dist, facing }
+        place(pos.current.head)
+        reset()
+        setMoving(false)
+        return
+      }
+      const t = (elapsed % STRIDE_MS) / STRIDE_MS
+      const head = start + facing * (stride * k + forward(0, t, stride))
+      pos.current = { head, facing }
+      place(head)
+      for (const p of parts) {
+        const w = Number(p.dataset.w)
+        // The back closes in on the head (local -x is always forward) and the middle arches up.
+        const dx = -(forward(w, t, stride) - forward(0, t, stride)) / S
+        const dy = (-0.8 * stride * Math.sin(Math.PI * t) * Math.sin(Math.PI * w)) / S
+        p.setAttribute('transform', `translate(${dx} ${dy})`)
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf)
+      reset()
+      setMoving(false)
+    }
+  }, [center, pref])
+
+  return (
+    <svg
+      ref={svg}
+      className={`blinky${moving ? ' blinky--moving' : ''}${doze === 'awake' ? '' : ` blinky--${doze}`}`}
+      viewBox="-35 -48 115 75"
+      width={115 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={flip} />
+    </svg>
+  )
+}
