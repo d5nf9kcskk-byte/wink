@@ -1,15 +1,18 @@
-import { useEffect, useId, useState, type Ref } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useWink } from '../data/store'
 import { genreVars } from '../lib/genres'
 import { dur, getMotionPref } from '../lib/motion'
 import { sessionMinutes, type Level } from '../lib/progress'
 import type { GenreId } from '../lib/types'
+import { BlinkyBoop } from './Blinky'
 import { RollingNumber } from './RollingNumber'
 import { Sheet } from './Sheet'
 import './ReaderNumber.css'
 
 const HOLD_MS = 1200
+/** At Full, the new number waits for Blinky's boop, which lands this long after the band is in. */
+const BOOP_MS = 450
 
 type Phase = 'idle' | 'in' | 'rolled' | 'out' | 'done'
 
@@ -34,13 +37,33 @@ export function ReaderNumber({ level, genre, from, ref }: ReaderNumberProps) {
   useEffect(() => {
     if (from === null) return
     // Matches --dur-3 at each Motion setting, so the CSS band and these steps stay in step.
-    const wipe = dur(getMotionPref(), 0.56) * 1000
-    const steps: [Phase, number][] = [['in', 0], ['rolled', wipe], ['out', 2 * wipe + HOLD_MS], ['done', 3 * wipe + HOLD_MS]]
+    const pref = getMotionPref()
+    const wipe = dur(pref, 0.56) * 1000
+    const boop = pref === 'full' ? BOOP_MS : 0
+    const steps: [Phase, number][] = [
+      ['in', 0],
+      ['rolled', wipe + boop],
+      ['out', 2 * wipe + boop + HOLD_MS],
+      ['done', 3 * wipe + boop + HOLD_MS],
+    ]
     const timers = steps.map(([p, ms]) => setTimeout(() => setPhase(p), ms))
     return () => timers.forEach(clearTimeout)
   }, [from])
 
   const banded = phase === 'in' || phase === 'rolled' || phase === 'out'
+  // Blinky stands on the rule with his head under the band's number.
+  const band = useRef<HTMLSpanElement>(null)
+  const rule = useRef<HTMLSpanElement>(null)
+  const [spot, setSpot] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const digits = band.current?.querySelector('.roll')
+    if (!banded || !digits || !rule.current) return
+    const d = digits.getBoundingClientRect()
+    const r = rule.current.getBoundingClientRect()
+    const box = rule.current.parentElement!.getBoundingClientRect()
+    // 17.5px: the head's center from the drawing's left edge; 37.5px: from its top down to the surface.
+    setSpot({ left: d.left + d.width / 2 - box.left - 17.5, top: r.top - box.top - 37.5 })
+  }, [banded])
 
   return (
     <div ref={ref} className="reader-number" style={genreVars(genre)}>
@@ -62,7 +85,7 @@ export function ReaderNumber({ level, genre, from, ref }: ReaderNumberProps) {
           </span>
         </button>
       </h2>
-      <span className="reader-number__rule" aria-hidden="true">
+      <span ref={rule} className="reader-number__rule" aria-hidden="true">
         {/* Keyed by level so a level-up starts the new rule fresh instead of draining the old one. */}
         <span key={level.level} className="reader-number__fill" style={{ transform: `scaleX(${fill})` }} />
       </span>
@@ -70,10 +93,19 @@ export function ReaderNumber({ level, genre, from, ref }: ReaderNumberProps) {
         <RollingNumber text={String(left)} /> more {left === 1 ? 'minute' : 'minutes'} to level {level.level + 1}
       </p>
       {banded && (
-        <span className={`reader-number__band${phase === 'out' ? ' reader-number__band--out' : ''}`} aria-hidden="true">
+        <span
+          ref={band}
+          className={`reader-number__band${phase === 'out' ? ' reader-number__band--out' : ''}${phase === 'rolled' ? ' reader-number__band--booped' : ''}`}
+          aria-hidden="true"
+        >
           <span>
             Reading level <RollingNumber text={String(phase === 'in' ? from : level.level)} />
           </span>
+        </span>
+      )}
+      {banded && spot && (
+        <span className="reader-number__blinky" style={spot}>
+          <BlinkyBoop out={phase === 'out'} />
         </span>
       )}
       <p className="visually-hidden" role="status">

@@ -233,6 +233,28 @@ export function BlinkyStamp({ nods, cheer }: { nods: number; cheer: boolean }) {
 }
 
 /**
+ * Blinky on the reading-level bar for a level-up: he fades in, crouches, boops the number above him with
+ * his head (ReaderNumber rolls the number at that moment), settles and winks, then fades out with `out`.
+ */
+export function BlinkyBoop({ out }: { out: boolean }) {
+  return (
+    <svg
+      className={`blinky-still blinky--boop${out ? ' blinky--boop-out' : ''}`}
+      viewBox="-35 -48 115 75"
+      width={115 * S}
+      height={75 * S}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Art flip={false} />
+      <g className="blinky__boop-sparks" fill="none" stroke="#e9b44c" strokeWidth={3} strokeLinecap="round">
+        <path d="M-20 -50 l-9 -5 M20 -50 l9 -5 M-26 -38 l-10 0 M26 -38 l10 0" />
+      </g>
+    </svg>
+  )
+}
+
+/**
  * Blinky resting on a surface: the parent is the positioned surface's container, `center` is where
  * the middle of the body should sit (px from the parent's left). A new center makes Blinky inchworm there,
  * or with mode 'ride', glide there (riding something that moves, timed by rideMs). A move that cuts into an

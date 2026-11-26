@@ -7,6 +7,9 @@
 }
 
 .reader-number__name {
+  /* Pinned to the first row: the level-up band shares this cell. */
+  grid-row: 1;
+  grid-column: 1;
   margin: 0;
   font: var(--t-label);
 }
@@ -95,12 +98,16 @@
 }
 
 /* Level-up: a band in the book's ink wipes across the line, holds the new number, then recedes. */
+/* It covers only the level line, stopping just above the rule, so Blinky has the rule to stand on. */
 .reader-number__band {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  grid-row: 1;
+  grid-column: 1;
+  /* Reaches up into the gap above, with the words at the top, so the number sits clear above Blinky's head. */
+  margin-top: calc(-1 * var(--s-5));
   display: flex;
-  align-items: center;
-  padding: 0 var(--s-5);
+  align-items: flex-start;
+  padding: var(--s-1) var(--s-5) 0;
   background: var(--band-pattern, none), var(--band);
   color: var(--band-on);
   font: var(--t-band);
@@ -118,6 +125,26 @@
 
 :root:not([data-motion='full']) .reader-number__band--out {
   animation-name: reader-band-fade-out;
+}
+
+/* Blinky's boop: the number bumps up 3px, then rolls to the new level in 0.3s. */
+.reader-number__band .roll__reel {
+  transition-duration: 0.3s;
+}
+
+:root[data-motion='full'] .reader-number__band--booped .roll {
+  animation: reader-boop 0.16s var(--ease-out);
+}
+
+@keyframes reader-boop {
+  50% { transform: translateY(-3px); }
+}
+
+.reader-number__blinky {
+  position: absolute;
+  z-index: 2;
+  line-height: 0;
+  pointer-events: none;
 }
 
 @keyframes reader-band-in {
@@ -160,4 +187,10 @@
   padding-top: var(--s-4);
   border-top: 1px solid var(--rule);
   font: var(--t-fact);
+}
+
+/* Layering: the band's ink, then Blinky (z 2), then the band's words on top, so his antennae never hide the number. */
+.reader-number__band > span {
+  position: relative;
+  z-index: 3;
 }

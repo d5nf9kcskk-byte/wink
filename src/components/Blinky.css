@@ -384,3 +384,48 @@
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(6deg) translateY(-2px); }
 }
+
+/* Level-up: fade in on the bar, crouch, boop the number up (at 1.01s, when it rolls), settle, wink. */
+.blinky--boop {
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+.blinky--boop-out {
+  opacity: 0;
+}
+
+:root[data-motion='full'] .blinky--boop {
+  animation: blinky-fade-in var(--dur-2) var(--ease-out) backwards;
+}
+
+:root[data-motion='full'] .blinky--boop [data-w='0'] { animation: blinky-boop-head 0.9s var(--ease-in-out) 0.56s; }
+:root[data-motion='full'] .blinky--boop [data-w='0.25'] { animation: blinky-boop-1 0.9s var(--ease-in-out) 0.56s; }
+:root[data-motion='full'] .blinky--boop .blinky__eye--wink { animation: blinky-slow-wink 0.8s linear 1.4s; }
+
+:root[data-motion='full'] .blinky--boop .blinky__boop-sparks {
+  animation: blinky-sparks 0.5s var(--ease-out) 1.01s;
+}
+
+.blinky__boop-sparks {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 0 -44px;
+}
+
+@keyframes blinky-fade-in {
+  from { opacity: 0; }
+}
+
+/* Crouch back, then up into the number, then settle. */
+@keyframes blinky-boop-head {
+  0%, 100% { transform: none; }
+  33% { transform: translate(6px, 4px) rotate(12deg); }
+  50% { transform: translate(-2px, -10px) rotate(-6deg); }
+  65% { transform: translate(0, -3px); }
+}
+
+@keyframes blinky-boop-1 {
+  0%, 100% { transform: none; }
+  33% { transform: translate(3px, 2px); }
+  50% { transform: translate(0, -5px); }
+}
