@@ -103,6 +103,14 @@
   pointer-events: none;
 }
 
+/* Blinky walks in on the button's top edge before settling into his hug. */
+.pageentry__perch {
+  position: absolute;
+  inset: auto 0 100%;
+  height: 37.5px;
+  pointer-events: none;
+}
+
 .pageentry__save-band {
   transition: transform var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
 }

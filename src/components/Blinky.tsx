@@ -28,6 +28,12 @@ const SEGS = [
 const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
 /** Each segment trails the head by up to this much on a ride, so the body lags, then settles. */
 const LAG_MS = 60
+/** Turning around: the body curls through itself, pivoting on its middle. */
+const TURN_MS = 500
+/** Where each part sits (art units) as drawn, by its weight along the body. */
+const PART_AT: Record<string, [number, number]> = { 0: [0, 0], 0.25: [20, 12], 0.5: [37, 15], 0.75: [52, 18], 1: [65, 21] }
+/** The body's middle in art units: the turn's pivot. */
+const MIDDLE = HALF / S
 /** The most (art units) the tail may trail on a ride. */
 const MAX_TRAIL = 9
 
@@ -78,7 +84,7 @@ function Art({ flip, book }: { flip: boolean; book?: 'open' | 'closed' }) {
           <circle cx={13} cy={-2} r={9.5} />
         </clipPath>
       </defs>
-      <g transform={flip ? 'scale(-1 1)' : undefined} stroke={LINE} strokeWidth={3}>
+      <g className="blinky__body" transform={flip ? 'scale(-1 1)' : undefined} stroke={LINE} strokeWidth={3}>
         {SEGS.map((s, i) => (
           <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
             <g className="blinky__wave" style={{ '--i': i + 1 } as CSSProperties}>
@@ -407,14 +413,16 @@ export function Blinky({
       return
     }
 
-    // Turn on the spot (the curl-through turn comes later), then crawl head first.
+    // Facing the other way first? Curl through to turn around on the spot (rides that keep time with
+    // something else just flip), then go head first.
     const facing: 1 | -1 = center > from ? 1 : -1
-    const start = cur.head
-    setFlip(facing === 1)
+    const turning = facing !== cur.facing && rideFor === undefined
+    const start = turning ? from + facing * HALF : cur.head
+    if (!turning) setFlip(facing === 1)
     const dist = Math.abs(center + facing * HALF - start)
     const n = Math.max(1, Math.round(dist / STRIDE_PX))
     const stride = dist / n
-    const t0 = performance.now()
+    const t0 = performance.now() + (turning ? TURN_MS : 0)
     let raf = 0
     let done = false
     setMoving(true)
@@ -466,7 +474,31 @@ export function Blinky({
       }
       raf = requestAnimationFrame(frame)
     }
-    raf = requestAnimationFrame(mode === 'ride' || cutShort.current ? ride : frame)
+    const move = mode === 'ride' || cutShort.current ? ride : frame
+    // The turn: each part swings around the middle (x by cos), the tail passing behind and the head in
+    // front (drawn that way already; depth only scales them a touch), ending as the mirror image.
+    const turn = (now: number) => {
+      const k = 1 - (t0 - now) / TURN_MS
+      if (k >= 1) {
+        const body = el.querySelector('.blinky__body')
+        if (facing === 1) body?.setAttribute('transform', 'scale(-1 1)')
+        else body?.removeAttribute('transform')
+        setFlip(facing === 1)
+        reset()
+        pos.current = { head: start, facing }
+        place(start)
+        return move(now)
+      }
+      const e = ease(Math.max(0, k))
+      for (const p of parts) {
+        const [x0, y0] = PART_AT[p.dataset.w ?? '0']
+        const x = MIDDLE + (x0 - MIDDLE) * Math.cos(Math.PI * e)
+        const depth = (-(x0 - MIDDLE) * Math.sin(Math.PI * e)) / 50
+        p.setAttribute('transform', `translate(${x} ${y0}) scale(${1 + 0.12 * depth}) translate(${-x0} ${-y0})`)
+      }
+      raf = requestAnimationFrame(turn)
+    }
+    raf = requestAnimationFrame(turning ? turn : move)
     cutShort.current = false
     return () => {
       cancelAnimationFrame(raf)

@@ -579,3 +579,12 @@
   80% { opacity: 1; transform: scale(1) rotate(120deg); }
   100% { opacity: 0; transform: scale(0.6) rotate(160deg); }
 }
+
+/* Arriving on the Save button flat from the walk, the back half drapes down over the edge. */
+:root[data-motion='full'] .blinky--hug [data-w] {
+  animation: blinky-drape 0.45s var(--ease-out) backwards;
+}
+
+@keyframes blinky-drape {
+  from { transform: none; }
+}

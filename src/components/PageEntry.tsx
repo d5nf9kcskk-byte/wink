@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Band } from './Band'
-import { BlinkyHug } from './Blinky'
+import { Blinky, BlinkyHug } from './Blinky'
 import { Sheet } from './Sheet'
 import { useMotionPref } from '../lib/motion'
 import type { ShelfItem } from '../lib/types'
@@ -85,6 +85,20 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
   const [phase, setPhase] = useState<'idle' | 'press' | 'saved'>('idle')
   const [gained, setGained] = useState(0)
   const [nods, setNods] = useState(0)
+  // At Full, Blinky inchworms in from the sheet's right edge along the Save button, then drapes over it.
+  const saveRef = useRef<HTMLDivElement>(null)
+  const [walk, setWalk] = useState<{ from: number; to: number; at: number } | null>(null)
+  const [arrived, setArrived] = useState(false)
+  // An effect, not a layout effect: the button only has a width once <Sheet> has opened the dialog.
+  useEffect(() => {
+    const w = saveRef.current?.offsetWidth
+    if (!open || !w || pref !== 'full') return
+    // BlinkyHug's body middle sits 59.5px in from the button's right end (right: 32px, a 57.5px drawing).
+    const to = w - 59.5
+    setWalk({ from: w + 30, to, at: w + 30 })
+    const f = requestAnimationFrame(() => setWalk((s) => s && { ...s, at: to }))
+    return () => cancelAnimationFrame(f)
+  }, [open, pref])
   const live = useRef(open)
   useEffect(() => {
     live.current = open
@@ -101,6 +115,8 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
       setStepped('')
       setPhase('idle')
       setNods(0)
+      setArrived(false)
+      setWalk(null)
     }
   }
 
@@ -243,7 +259,7 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
           </p>
         )}
         <div className="pageentry__actions">
-          <div className="pageentry__save">
+          <div ref={saveRef} className="pageentry__save">
             <Band type="submit" genre={book.genre} className={`pageentry__save-band pageentry__save-band--${phase}`}>
               {phase === 'saved'
                 ? gained > 0
@@ -251,7 +267,15 @@ export function PageEntry({ open, onClose, book, start, onSave, onFinished }: Pa
                   : 'Saved'
                 : 'Save session'}
             </Band>
-            <BlinkyHug nods={nods} phase={phase} />
+            {pref === 'full' && !arrived && phase === 'idle' ? (
+              walk && (
+                <div className="pageentry__perch" aria-hidden="true">
+                  <Blinky center={walk.at} onSettle={() => walk.at === walk.to && setArrived(true)} />
+                </div>
+              )
+            ) : (
+              <BlinkyHug nods={nods} phase={phase} />
+            )}
           </div>
           <button type="button" className="pageentry__alt" onClick={onFinished}>
             I finished the book
