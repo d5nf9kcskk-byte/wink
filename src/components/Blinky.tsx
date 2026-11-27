@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { rideMs, useMotionPref } from '../lib/motion'
 import { DRAWN, HELD_NUBS, todaysOutfit, type OutfitId } from '../lib/outfit'
 import { localDay } from '../lib/progress'
-import { Outfit } from './Outfit'
+import { Outfit, type Seg } from './Outfit'
 import './Blinky.css'
 
 /** Pixels per art unit. The art is drawn in head units: head center at 0,0, radius 25, surface 27 below. */
@@ -98,10 +98,10 @@ function Art({
   const lenses = useId()
   const swapping = swapFrom !== undefined
   const nubs = (props && HELD_NUBS[OUTFIT]) || [[-11, 25], [9, 26]]
-  const layer = (layer: 'back' | 'wear' | 'held') => (
+  const layer = (layer: 'back' | 'wear' | 'held' | 'seg', seg?: Seg) => (
     <>
-      {swapFrom && <Outfit id={swapFrom} layer={layer} swap="old" />}
-      <Outfit id={OUTFIT} layer={layer} swap={swapping ? 'new' : undefined} />
+      {swapFrom && <Outfit id={swapFrom} layer={layer} seg={seg} swap="old" />}
+      <Outfit id={OUTFIT} layer={layer} seg={seg} swap={swapping ? 'new' : undefined} />
     </>
   )
   return (
@@ -118,6 +118,14 @@ function Art({
           <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
             <g className="blinky__wave" style={{ '--i': i + 1 } as CSSProperties}>
               <circle cx={s.x} cy={s.y} r={s.r} fill={s.fill} />
+            </g>
+          </g>
+        ))}
+        {/* Worn on the segments, over all of them; same parts, so it rides along with each. */}
+        {SEGS.map((s, i) => (
+          <g key={s.x} data-w={s.w} style={{ '--w': s.w } as CSSProperties}>
+            <g className="blinky__wave" style={{ '--i': i + 1 } as CSSProperties}>
+              {layer('seg', { x: s.x, y: s.y, r: s.r, n: i })}
             </g>
           </g>
         ))}

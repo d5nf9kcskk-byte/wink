@@ -35,8 +35,9 @@ describe('Blinky outfit calendar', () => {
     expect(holidayFor(day(2027, 11, 21))).toBe(null)
   })
 
-  it('falls back to the season for holidays not drawn yet', () => {
+  it('wears the holiday, else the season', () => {
     expect(outfitFor(day(2026, 11, 26), false)).toBe('thanksgiving')
-    expect(outfitFor(day(2026, 10, 31), false)).toBe('fall')
+    expect(outfitFor(day(2026, 10, 31), false)).toBe('halloween')
+    expect(outfitFor(day(2026, 10, 20), false)).toBe('fall')
   })
 })

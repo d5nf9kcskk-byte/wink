@@ -5,7 +5,19 @@ export type Holiday = 'newyear' | 'valentines' | 'stpatricks' | 'bookday' | 'hal
 export type OutfitId = Season | Holiday
 
 /** The outfits drawn so far. A holiday not drawn yet falls back to the season's outfit. */
-export const DRAWN: ReadonlySet<OutfitId> = new Set<OutfitId>(['winter', 'spring', 'summer', 'fall', 'thanksgiving'])
+export const DRAWN: ReadonlySet<OutfitId> = new Set<OutfitId>([
+  'winter',
+  'spring',
+  'summer',
+  'fall',
+  'newyear',
+  'valentines',
+  'stpatricks',
+  'bookday',
+  'halloween',
+  'thanksgiving',
+  'winterholidays',
+])
 
 const NORTH: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'fall', 'fall', 'fall', 'winter']
 const FLIP: Record<Season, Season> = { winter: 'summer', spring: 'fall', summer: 'winter', fall: 'spring' }
@@ -76,4 +88,10 @@ export const HELD_NUBS: Partial<Record<OutfitId, [[number, number], [number, num
   spring: [[-28, 13], [-20, 22]],
   summer: [[-22, 17], [9, 26]],
   thanksgiving: [[-27, 22], [9, 26]],
+  newyear: [[-27, 16], [9, 26]],
+  valentines: [[-44, 20], [-20, 21]],
+  stpatricks: [[-28, 14], [9, 26]],
+  bookday: [[-30, 8], [9, 26]],
+  halloween: [[-28, 13], [9, 26]],
+  winterholidays: [[-43, 21], [-23, 21]],
 }
